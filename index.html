@@ -3,28 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Proloco di Mappano - POS</title>
+  <title>Proloco di Mappano — POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-app: #f7faff;
+      --bg-app: #f4f8ff;
       --surface: #ffffff;
-      --surface-alt: #f0f7ff;
+      --surface-alt: #eef6ff;
       --ink: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
+      --muted: #5b6b82;
+      --line: #dbe7f5;
+
       --sky: #0284c7;
       --sky-dark: #0369a1;
       --sky-soft: #e0f2fe;
+
+      --sun: #f59e0b;
+      --sun-soft: #fef3c7;
+      --coral: #f97316;
+      --mint: #16a34a;
+      --mint-soft: #dcfce7;
+      --rose: #ef4444;
+      --rose-soft: #fee2e2;
 
       --free-bg: #f0fdf4;
       --free-bd: #22c55e;
       --occ-bg: #fffbeb;
       --occ-bd: #f59e0b;
-      --bill-bg: #fef2f2;
-      --bill-bd: #ef4444;
+      --bill-bg: #fff1f2;
+      --bill-bd: #f43f5e;
 
-      --r: 12px;
-      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: "Fraunces", Georgia, serif;
+      --font-mono: "JetBrains Mono", monospace;
+
+      --r: 14px;
+      --shadow: 0 6px 20px rgba(2, 132, 199, 0.08);
+      --shadow-pop: 0 18px 42px rgba(15, 23, 42, 0.16);
     }
 
     * {
@@ -34,8 +51,11 @@
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-app);
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.14), transparent 32%),
+        var(--bg-app);
       color: var(--ink);
       height: 100vh;
       display: flex;
@@ -45,7 +65,8 @@
 
     /* TOPBAR */
     .topbar {
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--line);
       padding: 10px 16px;
       display: flex;
@@ -62,72 +83,106 @@
       gap: 12px;
     }
 
-    .brand-name {
-      font-size: 1.15rem;
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--sky), #38bdf8);
+      color: #fff;
+      font-family: var(--font-display);
       font-weight: 800;
-      letter-spacing: -0.01em;
+      font-size: 1.15rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       color: var(--sky-dark);
       margin: 0;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--coral);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
 
     .sync-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--sky-dark);
       background: var(--surface-alt);
-      padding: 4px 10px;
+      border: 1px solid #cce5ff;
+      padding: 5px 11px;
       border-radius: 999px;
     }
 
     .sync-dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: #94a3b8;
     }
-    .sync-dot.live { background: #22c55e; }
+    .sync-dot.live { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
     .sync-dot.err { background: #ef4444; }
 
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .btn {
-      min-height: 44px;
-      padding: 0 13px;
+      min-height: 42px;
+      padding: 0 14px;
       border-radius: var(--r);
       border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+      transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .btn:active { transform: scale(0.98); }
-    .btn:hover { background: var(--surface-alt); border-color: #bae6fd; }
+    .btn:hover {
+      background: var(--surface-alt);
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0) scale(0.98); }
 
     .btn-sky {
-      background: var(--sky);
+      background: linear-gradient(180deg, #0ea5e9, var(--sky-dark));
       color: #fff;
       border-color: var(--sky);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
     }
-    .btn-sky:hover { background: var(--sky-dark); border-color: var(--sky-dark); }
-
+    .btn-sky:hover {
+      background: linear-gradient(180deg, #0284c7, #075985);
+      border-color: var(--sky-dark);
+    }
     .btn-sky.active {
-      background: var(--sky-dark);
-      box-shadow: inset 0 0 0 2px #fff;
+      background: var(--coral);
+      border-color: var(--coral);
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
     }
 
     .btn-soft {
@@ -136,15 +191,21 @@
       border-color: #bae6fd;
     }
 
+    .btn-warm-soft {
+      background: var(--sun-soft);
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
     .btn-ok {
-      background: #16a34a;
+      background: linear-gradient(180deg, #22c55e, #15803d);
       color: #fff;
       border-color: #16a34a;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
     }
-    .btn-ok:hover { background: #15803d; }
 
     .btn-warn {
-      background: #f59e0b;
+      background: linear-gradient(180deg, #fbbf24, #d97706);
       color: #fff;
       border-color: #f59e0b;
     }
@@ -154,7 +215,7 @@
       color: #dc2626;
       border-color: #fecaca;
     }
-    .btn-del:hover { background: #fef2f2; }
+    .btn-del:hover { background: #fef2f2; border-color: #fca5a5; }
 
     .btn-danger-solid {
       background: #dc2626;
@@ -164,20 +225,20 @@
 
     .btn-sm {
       min-height: 36px;
-      padding: 0 10px;
-      font-size: 0.82rem;
-      border-radius: 10px;
+      padding: 0 11px;
+      font-size: 0.81rem;
+      border-radius: 11px;
     }
 
-    /* INFO BAR */
+    /* INFO & FILTER BAR */
     .infobar {
       background: var(--surface);
       border-bottom: 1px solid var(--line);
-      padding: 6px 16px;
+      padding: 7px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       font-size: 0.82rem;
       color: var(--muted);
       flex-wrap: wrap;
@@ -186,27 +247,58 @@
     .legend {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .legend span {
+    .chip-filter {
+      border: 1px solid var(--line);
+      background: var(--bg-app);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-weight: 600;
-      color: var(--ink);
+      transition: all 0.12s ease;
+    }
+    .chip-filter.active {
+      background: var(--sky-dark);
+      color: #fff;
+      border-color: var(--sky-dark);
     }
 
-    .b-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .b-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
     .b-free { background: var(--free-bd); }
     .b-occ { background: var(--occ-bd); }
     .b-bill { background: var(--bill-bd); }
 
+    .right-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-find {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg-app);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      width: 170px;
+    }
+
     /* EDIT BAR */
     .editbar {
       display: none;
-      background: var(--surface-alt);
+      background: linear-gradient(90deg, #eff6ff, #fffbeb);
       border-bottom: 1px solid #bae6fd;
       padding: 8px 16px;
       gap: 8px;
@@ -222,24 +314,28 @@
       gap: 6px;
       background: var(--surface);
       border: 1px solid var(--line);
-      padding: 5px 8px;
+      padding: 5px 9px;
       border-radius: var(--r);
       flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     select, input[type="text"], input[type="number"] {
       min-height: 38px;
-      padding: 0 10px;
-      border-radius: 9px;
+      padding: 0 11px;
+      border-radius: 10px;
       border: 1px solid #cbd5e1;
       background: var(--surface);
       color: var(--ink);
+      font-family: var(--font-sans);
       font-size: 0.88rem;
+      font-weight: 500;
     }
 
     select:focus, input:focus {
       outline: none;
       border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
     }
 
     /* FLOOR CANVAS */
@@ -248,7 +344,7 @@
       position: relative;
       overflow: auto;
       background-color: var(--bg-app);
-      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-image: radial-gradient(#bdd2eb 1.25px, transparent 1.25px);
       background-size: 28px 28px;
     }
 
@@ -261,27 +357,27 @@
 
     .empty-state {
       position: fixed;
-      top: 52%;
+      top: 54%;
       left: 50%;
       transform: translate(-50%, -50%);
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 24px 28px;
+      border-radius: 20px;
+      padding: 26px 30px;
       text-align: center;
-      max-width: 380px;
-      box-shadow: var(--shadow);
+      max-width: 390px;
+      box-shadow: var(--shadow-pop);
       z-index: 15;
     }
 
     /* TABLES */
     .t-node {
       position: absolute;
-      width: 88px;
-      height: 88px;
-      border-radius: 14px;
+      width: 90px;
+      height: 90px;
+      border-radius: 16px;
       background: var(--free-bg);
-      border: 2px solid var(--free-bd);
+      border: 2.5px solid var(--free-bd);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -290,14 +386,17 @@
       touch-action: none;
       user-select: none;
       box-shadow: var(--shadow);
+      transition: opacity 0.15s ease, box-shadow 0.15s ease;
     }
     .edit-mode-active .t-node { cursor: grab; }
+    .edit-mode-active .t-node.locked { cursor: not-allowed; }
     .edit-mode-active .t-node:active { cursor: grabbing; }
 
     .t-node.round { border-radius: 50%; }
     .t-node.occ { background: var(--occ-bg); border-color: var(--occ-bd); }
     .t-node.bill { background: var(--bill-bg); border-color: var(--bill-bd); }
-    .t-node.sel { box-shadow: 0 0 0 3px var(--sky); z-index: 20; }
+    .t-node.sel { box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.35), var(--shadow); z-index: 20; }
+    .t-node.dimmed { opacity: 0.22; }
 
     .t-content {
       display: flex;
@@ -308,35 +407,50 @@
       line-height: 1.15;
     }
 
-    .t-num { font-weight: 800; font-size: 0.96rem; }
-    .t-sub { font-size: 0.7rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
-    .t-sum { font-size: 0.74rem; font-weight: 800; color: var(--sky-dark); margin-top: 2px; }
+    .t-num { font-weight: 800; font-size: 1rem; letter-spacing: -0.01em; }
+    .t-sub { font-size: 0.7rem; color: var(--muted); font-weight: 700; margin-top: 2px; }
+    .t-sum { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; color: var(--sky-dark); margin-top: 2px; }
 
     .t-waiter {
       position: absolute;
-      bottom: -21px;
+      bottom: -22px;
       left: 50%;
       transform: translateX(-50%);
       background: var(--surface);
       border: 1px solid #cbd5e1;
       color: var(--ink);
       font-size: 0.68rem;
-      font-weight: 700;
-      padding: 1px 7px;
+      font-weight: 800;
+      padding: 2px 8px;
       border-radius: 999px;
       white-space: nowrap;
       pointer-events: none;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .t-flag {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      background: var(--coral);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35);
     }
 
     /* DECOR ELEMENTS */
     .d-node {
       position: absolute;
-      background: var(--sky-soft);
-      border: 1.5px solid var(--sky);
-      border-radius: 10px;
+      background: linear-gradient(180deg, #e0f2fe, #bae6fd);
+      border: 1.5px solid #0284c7;
+      border-radius: 12px;
       color: var(--sky-dark);
-      font-size: 0.8rem;
-      font-weight: 700;
+      font-size: 0.82rem;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -345,18 +459,20 @@
       cursor: pointer;
       touch-action: none;
       user-select: none;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
     }
     .edit-mode-active .d-node { cursor: grab; }
+    .edit-mode-active .d-node.locked { cursor: not-allowed; }
     .edit-mode-active .d-node:active { cursor: grabbing; }
 
     .d-node.wall {
       background: #e2e8f0;
       border-color: #94a3b8;
       color: #334155;
-      border-radius: 4px;
+      border-radius: 6px;
+      box-shadow: none;
     }
-
-    .d-node.sel { box-shadow: 0 0 0 3px #f59e0b; z-index: 20; }
+    .d-node.sel { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4); z-index: 20; }
 
     /* ZOOM BAR */
     .zoombar {
@@ -378,7 +494,8 @@
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.42);
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -391,14 +508,14 @@
     .sheet {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 18px;
       width: 100%;
       max-width: 1080px;
       max-height: 92vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+      box-shadow: var(--shadow-pop);
     }
 
     .modal.full .sheet {
@@ -422,7 +539,8 @@
 
     .sheet-hd h2 {
       margin: 0;
-      font-size: 1.1rem;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
       font-weight: 800;
       color: var(--sky-dark);
     }
@@ -463,14 +581,16 @@
 
     .cat-btn {
       min-height: 36px;
-      padding: 0 12px;
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--surface);
+      font-family: var(--font-sans);
       font-size: 0.82rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      transition: all 0.12s ease;
     }
     .cat-btn.active {
       background: var(--sky);
@@ -488,17 +608,22 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--r);
-      padding: 10px;
+      padding: 10px 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 78px;
+      min-height: 80px;
+      transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
-    .p-card:hover { border-color: var(--sky); }
+    .p-card:hover {
+      border-color: var(--sky);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow);
+    }
 
     .p-title { font-weight: 700; font-size: 0.9rem; line-height: 1.25; }
-    .p-price { font-weight: 800; font-size: 0.9rem; color: var(--sky-dark); margin-top: 6px; }
+    .p-price { font-family: var(--font-mono); font-weight: 700; font-size: 0.88rem; color: var(--sky-dark); margin-top: 6px; }
 
     .cart-col {
       padding: 14px;
@@ -506,6 +631,35 @@
       flex-direction: column;
       background: var(--surface);
       overflow: hidden;
+    }
+
+    .course-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      padding: 7px 10px;
+      background: var(--sun-soft);
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+    }
+
+    .course-pill {
+      border: 1px solid #f59e0b;
+      background: #fff;
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .course-pill.active {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
     }
 
     .cart-list {
@@ -519,19 +673,19 @@
 
     .c-row {
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .c-row.new-item { background: var(--surface-alt); border-color: #bae6fd; }
+    .c-row.new-item { background: var(--surface-alt); border-color: #93c5fd; }
 
     .qty-mini {
       width: 34px;
       height: 34px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--line);
       background: var(--surface);
       font-weight: 800;
@@ -541,7 +695,7 @@
     .order-zone-cmd {
       background: var(--surface-alt);
       border: 1px solid #bae6fd;
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 10px;
       display: flex;
       gap: 8px;
@@ -569,8 +723,9 @@
     .mgr-card {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
+      box-shadow: var(--shadow);
     }
 
     .mgr-card-hd {
@@ -595,15 +750,15 @@
 
     /* RECEIPT */
     .receipt {
-      width: 290px;
+      width: 295px;
       margin: 0 auto;
       background: #fff;
       border: 1px solid #cbd5e1;
       padding: 16px 14px;
-      font-family: "Courier New", monospace;
+      font-family: var(--font-mono);
       color: #000;
     }
-    .r-line { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 4px 0; }
+    .r-line { display: flex; justify-content: space-between; font-size: 0.84rem; margin: 4px 0; }
     .r-hr { border-top: 1px dashed #000; margin: 9px 0; }
 
     /* STATS */
@@ -619,24 +774,25 @@
       border-radius: var(--r);
       padding: 14px;
     }
-    .stat-k { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-    .stat-v { font-size: 1.5rem; font-weight: 800; color: var(--sky-dark); margin-top: 4px; }
+    .stat-k { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .stat-v { font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--sky-dark); margin-top: 4px; }
 
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--ink);
+      background: var(--sky-dark);
       color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
+      padding: 11px 17px;
+      border-radius: 12px;
       font-size: 0.86rem;
-      font-weight: 600;
+      font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px);
       transition: all 0.18s ease;
       z-index: 100;
+      box-shadow: var(--shadow-pop);
     }
     .toast.show { opacity: 1; transform: translateY(0); }
   </style>
@@ -646,7 +802,11 @@
   <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
-      <h1 class="brand-name">Proloco di Mappano</h1>
+      <div class="brand-badge">P</div>
+      <div>
+        <h1 class="brand-name">Proloco di Mappano</h1>
+        <div class="brand-sub">Sala &amp; Cassa • Festa in pista</div>
+      </div>
       <span class="sync-pill">
         <span class="sync-dot" id="syncDot"></span>
         <span id="syncText">Sincronizzazione...</span>
@@ -657,19 +817,24 @@
       <button class="btn btn-sky" id="btnEditMode" onclick="toggleEditMode()">Modifica Piantina</button>
       <button class="btn" onclick="openWaiters()">Camerieri</button>
       <button class="btn" onclick="openMenuPage()">Menù &amp; Coperto</button>
-      <button class="btn" onclick="openCashReport()">Chiusura Cassa</button>
+      <button class="btn btn-warm-soft" onclick="openCashReport()">Chiusura Cassa</button>
       <button class="btn btn-del" onclick="openResetAllModal()">Reset Totale</button>
     </div>
   </div>
 
-  <!-- INFOBAR -->
+  <!-- INFO & QUICK FILTER BAR -->
   <div class="infobar">
     <div class="legend">
-      <span><i class="b-dot b-free"></i> Libero</span>
-      <span><i class="b-dot b-occ"></i> Occupato</span>
-      <span><i class="b-dot b-bill"></i> Conto / Sparecchio</span>
+      <button class="chip-filter active" data-f="all" onclick="setFloorFilter('all')">Tutti</button>
+      <button class="chip-filter" data-f="free" onclick="setFloorFilter('free')"><i class="b-dot b-free"></i> Liberi</button>
+      <button class="chip-filter" data-f="occ" onclick="setFloorFilter('occ')"><i class="b-dot b-occ"></i> Occupati</button>
+      <button class="chip-filter" data-f="bill" onclick="setFloorFilter('bill')"><i class="b-dot b-bill"></i> Conto</button>
     </div>
-    <div id="floorStatsText">Sala vuota • 0 tavoli attivi</div>
+
+    <div class="right-info">
+      <input type="text" class="quick-find" id="floorFind" placeholder="Trova tavolo o cameriere..." oninput="renderFloor()" />
+      <span id="floorStatsText">Sala vuota • 0 tavoli attivi</span>
+    </div>
   </div>
 
   <!-- EDIT TOOLBAR -->
@@ -701,6 +866,7 @@
       <button class="btn btn-sm" onclick="rotateSel(45)">+45°</button>
       <button class="btn btn-sm" onclick="rotateSel(0, true)">0°</button>
       <button class="btn btn-soft btn-sm" id="btnShape" onclick="toggleShapeSel()">Forma</button>
+      <button class="btn btn-warm-soft btn-sm" id="btnLock" onclick="toggleLockSel()">Blocca</button>
       <button class="btn btn-sm" id="btnWPlus" onclick="resizeSel(25, 0)">+Larg</button>
       <button class="btn btn-sm" id="btnWMinus" onclick="resizeSel(-25, 0)">-Larg</button>
       <button class="btn btn-del btn-sm" onclick="deleteSel()">Elimina</button>
@@ -711,9 +877,11 @@
   <div class="viewport" id="viewport">
     <div class="canvas" id="canvas"></div>
     <div class="empty-state" id="emptyHint" style="display:none;">
-      <div style="font-weight:800; font-size:1.05rem; color:var(--sky-dark); margin-bottom:6px;">Piantina vuota</div>
-      <div style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">
-        Attiva <strong>Modifica Piantina</strong> per aggiungere i tavoli (1–25 e bis), il cameriere fisso e gli spazi del locale.
+      <div style="font-family:var(--font-display); font-weight:800; font-size:1.25rem; color:var(--sky-dark); margin-bottom:6px;">
+        Pronti a preparare la sala!
+      </div>
+      <div style="font-size:0.88rem; color:var(--muted); margin-bottom:16px; line-height:1.45;">
+        Attiva <strong>Modifica Piantina</strong> per aggiungere i tavoli (1–25 e bis), assegnare i camerieri e sistemare bar, cucina e spazi.
       </div>
       <button class="btn btn-sky" onclick="toggleEditMode()">Modifica Piantina</button>
     </div>
@@ -722,7 +890,7 @@
   <!-- ZOOM BAR -->
   <div class="zoombar">
     <button class="btn btn-sm" onclick="stepZoom(-0.15)">−</button>
-    <span id="zoomPct" style="font-size:0.82rem; font-weight:700; min-width:44px; text-align:center;">100%</span>
+    <span id="zoomPct" style="font-family:var(--font-mono); font-size:0.8rem; font-weight:700; min-width:46px; text-align:center;">100%</span>
     <button class="btn btn-sm" onclick="stepZoom(0.15)">+</button>
     <button class="btn btn-sm" onclick="setZoom(1)">100%</button>
     <button class="btn btn-soft btn-sm" onclick="fitView()">Vedi tutto</button>
@@ -732,7 +900,10 @@
   <div class="modal full" id="orderModal">
     <div class="sheet">
       <div class="sheet-hd">
-        <h2 id="orderTitle">Tavolo</h2>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 id="orderTitle">Tavolo</h2>
+          <span id="orderBadge" class="sync-pill"></span>
+        </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="openMoveModal()">Sposta / Unisci</button>
           <button class="btn btn-warn btn-sm" onclick="markBill()">Conto / Sparecchio</button>
@@ -748,7 +919,7 @@
         </div>
 
         <div class="cart-col">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--surface-alt); padding:8px 10px; border-radius:10px; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--surface-alt); padding:8px 10px; border-radius:12px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:0.85rem; font-weight:700;">Coperti:</span>
               <button class="qty-mini" onclick="changeCovers(-1)">−</button>
@@ -761,13 +932,22 @@
             </div>
           </div>
 
+          <!-- STRUMENTO EXTRA: BOLLINO MARCIA / SOLLECITO REPARTI -->
+          <div class="course-strip">
+            <span style="font-size:0.75rem; font-weight:800; color:#92400e;">Sollecito / Marcia:</span>
+            <button class="course-pill" data-c="" onclick="setOrderFlag('')">Normale</button>
+            <button class="course-pill" data-c="Manda Marcia 2" onclick="setOrderFlag('Manda Marcia 2')">Manda Marcia 2</button>
+            <button class="course-pill" data-c="Ritmo Veloce" onclick="setOrderFlag('Ritmo Veloce')">Ritmo Veloce</button>
+            <button class="course-pill" data-c="Attenzione Allergie" onclick="setOrderFlag('Attenzione Allergie')">Allergie</button>
+          </div>
+
           <div class="cart-list" id="cartList"></div>
 
           <div style="border-top:1px solid var(--line); padding-top:10px; margin-top:8px; display:flex; flex-direction:column; gap:8px;">
             <div id="coverLine" style="display:flex; justify-content:space-between; font-size:0.84rem; color:var(--muted);"></div>
 
             <div class="order-zone-cmd">
-              <button class="btn btn-sky" style="flex:1; min-height:46px;" onclick="confirmOrderItems()">
+              <button class="btn btn-sky" style="flex:1; min-height:46px;" id="btnSendOrder" onclick="confirmOrderItems()">
                 ✓ Invia Comanda
               </button>
               <button class="btn" style="flex:1; min-height:46px;" onclick="printDeptTicket()">
@@ -777,8 +957,8 @@
 
             <div class="order-zone-pay">
               <div>
-                <div style="font-size:0.74rem; font-weight:700; color:var(--muted);">TOTALE TAVOLO</div>
-                <div style="font-size:1.3rem; font-weight:900; color:var(--sky-dark);" id="orderTotal">€ 0,00</div>
+                <div style="font-size:0.74rem; font-weight:800; color:var(--muted);">TOTALE TAVOLO</div>
+                <div style="font-family:var(--font-mono); font-size:1.32rem; font-weight:700; color:var(--sky-dark);" id="orderTotal">€ 0,00</div>
               </div>
               <button class="btn btn-ok" style="min-height:50px; padding:0 22px; font-size:1rem;" onclick="openPayment('full')">
                 💶 Pagamento
@@ -839,7 +1019,7 @@
           <button class="btn cat-btn" id="tabSplit" onclick="setPayMode('split')">Uno alla Volta</button>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg-app); padding:10px; border-radius:10px; border:1px solid var(--line); flex-wrap:wrap;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg-app); padding:10px; border-radius:12px; border:1px solid var(--line); flex-wrap:wrap;">
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <span style="font-size:0.82rem; font-weight:700;">Sconto:</span>
             <button class="btn btn-sm" onclick="setDisc('none')">0</button>
@@ -850,13 +1030,13 @@
           <div style="font-weight:800; color:var(--sky-dark);">Residuo: <span id="payRes">€ 0,00</span></div>
         </div>
 
-        <div id="boxFull" style="text-align:center; padding:14px; background:var(--surface-alt); border-radius:12px;">
+        <div id="boxFull" style="text-align:center; padding:14px; background:var(--surface-alt); border-radius:14px;">
           <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">TOTALE</div>
-          <div style="font-size:2rem; font-weight:900; color:var(--sky-dark);" id="fullAmt">€ 0,00</div>
+          <div style="font-family:var(--font-mono); font-size:2rem; font-weight:700; color:var(--sky-dark);" id="fullAmt">€ 0,00</div>
         </div>
 
         <div id="boxRomana" style="display:none;">
-          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-app); padding:10px 12px; border-radius:10px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-app); padding:10px 12px; border-radius:12px; margin-bottom:10px;">
             <div>
               <div style="font-weight:700;">Persone</div>
               <div style="font-size:0.8rem; color:var(--muted);" id="romanaInfo"></div>
@@ -867,9 +1047,9 @@
               <button class="qty-mini" onclick="stepRomana(1)">+</button>
             </div>
           </div>
-          <div style="text-align:center; padding:12px; background:var(--free-bg); border:1px solid var(--free-bd); border-radius:12px;">
-            <div style="font-size:0.8rem; font-weight:700;">QUOTA SINGOLA</div>
-            <div style="font-size:1.8rem; font-weight:900; color:#15803d;" id="romanaQuota">€ 0,00</div>
+          <div style="text-align:center; padding:12px; background:var(--free-bg); border:1px solid var(--free-bd); border-radius:14px;">
+            <div style="font-size:0.8rem; font-weight:800;">QUOTA SINGOLA</div>
+            <div style="font-family:var(--font-mono); font-size:1.8rem; font-weight:700; color:#15803d;" id="romanaQuota">€ 0,00</div>
           </div>
         </div>
 
@@ -920,7 +1100,7 @@
       </div>
       <div class="sheet-bd">
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
-          <div style="background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px;">
+          <div style="background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px;">
             <div style="font-weight:800; margin-bottom:8px; color:var(--sky-dark);">Coperto per persona (€)</div>
             <div style="display:flex; gap:8px;">
               <input type="number" step="0.10" id="coverInp" style="width:120px; font-weight:800;" />
@@ -928,7 +1108,7 @@
             </div>
           </div>
 
-          <div style="background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px;">
+          <div style="background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px;">
             <div style="font-weight:800; margin-bottom:8px; color:var(--sky-dark);">Nuova voce</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <select id="newCat"></select>
@@ -993,9 +1173,9 @@
       <div class="sheet-bd">
         <div class="stats" id="cashStats"></div>
         <div style="font-weight:800; margin-bottom:6px;">Piatti più venduti</div>
-        <div id="topList" style="background:var(--bg-app); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:14px;"></div>
+        <div id="topList" style="background:var(--bg-app); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:14px;"></div>
         <div style="font-weight:800; margin-bottom:6px;">Scontrini emessi</div>
-        <div id="salesList" style="max-height:190px; overflow-y:auto; background:var(--bg-app); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:14px;"></div>
+        <div id="salesList" style="max-height:190px; overflow-y:auto; background:var(--bg-app); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:14px;"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-soft" onclick="exportCsv()">Esporta CSV</button>
           <button class="btn btn-soft" onclick="exportJson()">Esporta JSON</button>
@@ -1126,7 +1306,8 @@
     // Runtime UI state
     let editMode = false;
     let isDragging = false;
-    let selected = null; // { kind: 'table'|'decor', id: string }
+    let selected = null;
+    let floorFilter = "all";
     let zoom = 1;
     let activeTable = null;
     let activeCat = "Tutti";
@@ -1218,6 +1399,26 @@
       document.getElementById("selWaiter").innerHTML = wOpts;
     }
 
+    window.setFloorFilter = (f) => {
+      floorFilter = f;
+      document.querySelectorAll(".chip-filter").forEach((b) => {
+        b.classList.toggle("active", b.dataset.f === f);
+      });
+      renderFloor();
+    };
+
+    function matchesFilter(t, ord) {
+      const q = document.getElementById("floorFind").value.toLowerCase().trim();
+      const wName = (ord && ord.waiter) ? ord.waiter : (t.waiter || "");
+      const matchQuery = !q || t.id.toLowerCase().includes(q) || wName.toLowerCase().includes(q);
+      if (!matchQuery) return false;
+
+      if (floorFilter === "free") return !ord;
+      if (floorFilter === "occ") return Boolean(ord && ord.status !== "bill");
+      if (floorFilter === "bill") return Boolean(ord && ord.status === "bill");
+      return true;
+    }
+
     // FLOOR RENDER & DIRECT DOCUMENT DRAG
     function renderFloor() {
       const canvas = document.getElementById("canvas");
@@ -1229,13 +1430,17 @@
 
       state.decors.forEach((d) => {
         const el = document.createElement("div");
-        el.className = "d-node" + (d.isWall ? " wall" : "") + (selected?.kind === "decor" && selected.id === d.id ? " sel" : "");
+        el.dataset.id = d.id;
+        el.className = "d-node" +
+          (d.isWall ? " wall" : "") +
+          (d.locked ? " locked" : "") +
+          (selected?.kind === "decor" && selected.id === d.id ? " sel" : "");
         el.style.left = d.x + "px";
         el.style.top = d.y + "px";
         el.style.width = d.w + "px";
         el.style.height = d.h + "px";
         el.style.transform = `rotate(${d.rot || 0}deg)`;
-        el.textContent = d.label;
+        el.textContent = (d.locked ? "🔒 " : "") + d.label;
         bindDrag(el, "decor", d.id);
         canvas.appendChild(el);
       });
@@ -1244,12 +1449,16 @@
       state.tables.forEach((t) => {
         const ord = state.orders[t.id];
         if (ord) activeCnt++;
+        const visibleMatch = matchesFilter(t, ord);
 
         const el = document.createElement("div");
+        el.dataset.id = t.id;
         el.className = "t-node" +
           (t.shape === "round" ? " round" : "") +
+          (t.locked ? " locked" : "") +
           (ord ? (ord.status === "bill" ? " bill" : " occ") : "") +
-          (selected?.kind === "table" && selected.id === t.id ? " sel" : "");
+          (selected?.kind === "table" && selected.id === t.id ? " sel" : "") +
+          (!visibleMatch ? " dimmed" : "");
         el.style.left = t.x + "px";
         el.style.top = t.y + "px";
         el.style.transform = `rotate(${t.rot || 0}deg)`;
@@ -1264,10 +1473,14 @@
 
         const wName = (ord && ord.waiter) ? ord.waiter : (t.waiter || "");
         const counterRot = -(t.rot || 0);
+        const flagHtml = ord && ord.flag
+          ? `<div class="t-flag" style="transform:rotate(${counterRot}deg)">${ord.flag}</div>`
+          : "";
 
         el.innerHTML = `
+          ${flagHtml}
           <div class="t-content" style="transform:rotate(${counterRot}deg)">
-            <div class="t-num">${t.id}</div>
+            <div class="t-num">${t.locked ? "🔒 " : ""}${t.id}</div>
             ${sub}
             ${sum}
           </div>
@@ -1294,6 +1507,11 @@
         if (!item) return;
 
         pickElement(kind, id);
+        if (item.locked) {
+          toast("Elemento bloccato — sbloccalo per spostarlo");
+          return;
+        }
+
         isDragging = true;
         const sx = clientX;
         const sy = clientY;
@@ -1374,21 +1592,26 @@
       const box = document.getElementById("selBox");
       const wSel = document.getElementById("selWaiter");
       const btnShape = document.getElementById("btnShape");
+      const btnLock = document.getElementById("btnLock");
       const btnWP = document.getElementById("btnWPlus");
       const btnWM = document.getElementById("btnWMinus");
 
+      const item = kind === "table"
+        ? state.tables.find((x) => x.id === id)
+        : state.decors.find((x) => x.id === id);
+
       box.style.display = "flex";
+      btnLock.textContent = item?.locked ? "Sblocca" : "Blocca";
+
       if (kind === "table") {
-        const t = state.tables.find((x) => x.id === id);
         document.getElementById("selLabel").textContent = "Tavolo " + id;
         wSel.style.display = "inline-block";
-        wSel.value = t.waiter || "";
+        wSel.value = item.waiter || "";
         btnShape.style.display = "inline-flex";
         btnWP.style.display = "none";
         btnWM.style.display = "none";
       } else {
-        const d = state.decors.find((x) => x.id === id);
-        document.getElementById("selLabel").textContent = d.label;
+        document.getElementById("selLabel").textContent = item.label;
         wSel.style.display = "none";
         btnShape.style.display = "none";
         btnWP.style.display = "inline-flex";
@@ -1411,12 +1634,12 @@
       const x = Math.round((vp.scrollLeft + 120 + (idx % 6) * 120) / zoom / 10) * 10;
       const y = Math.round((vp.scrollTop + 120 + Math.floor(idx / 6) * 130) / zoom / 10) * 10;
 
-      state.tables.push({ id, waiter, shape, x, y, rot: 0 });
+      state.tables.push({ id, waiter, shape, x, y, rot: 0, locked: false });
       persist();
       refreshEditSelects();
       renderFloor();
       pickElement("table", id);
-      toast("Aggiunto Tavolo " + id + " — ora puoi trascinarlo");
+      toast("Aggiunto Tavolo " + id + " — trascinalo dove preferisci");
     };
 
     window.addDecor = (label, w, h, isWall) => {
@@ -1424,10 +1647,23 @@
       const x = Math.round((vp.scrollLeft + 180) / zoom / 10) * 10;
       const y = Math.round((vp.scrollTop + 180) / zoom / 10) * 10;
       const id = "d_" + Date.now();
-      state.decors.push({ id, label, w, h, isWall, x, y, rot: 0 });
+      state.decors.push({ id, label, w, h, isWall, x, y, rot: 0, locked: false });
       persist();
       renderFloor();
       pickElement("decor", id);
+    };
+
+    window.toggleLockSel = () => {
+      if (!selected) return;
+      const it = selected.kind === "table"
+        ? state.tables.find((x) => x.id === selected.id)
+        : state.decors.find((x) => x.id === selected.id);
+      if (!it) return;
+      it.locked = !it.locked;
+      persist();
+      renderFloor();
+      pickElement(selected.kind, selected.id);
+      toast(it.locked ? "Elemento bloccato" : "Elemento sbloccato");
     };
 
     window.rotateSel = (deg, zero = false) => {
@@ -1510,6 +1746,7 @@
           covers: 2,
           waiter: tObj?.waiter || state.waiters[0]?.name || "",
           status: "occ",
+          flag: "",
           openedAt: Date.now(),
           items: [],
           romanaPaid: 0,
@@ -1531,10 +1768,27 @@
 
       activeCat = "Tutti";
       document.getElementById("orderSearch").value = "";
+      syncFlagPills(ord.flag || "");
       renderOrderCats();
       renderOrderProducts();
       renderCart();
       document.getElementById("orderModal").classList.add("open");
+    }
+
+    window.setOrderFlag = (f) => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.flag = f;
+      syncFlagPills(f);
+      persist();
+      renderFloor();
+      toast(f ? "Avviso attivo: " + f : "Avviso rimosso");
+    };
+
+    function syncFlagPills(currentFlag) {
+      document.querySelectorAll(".course-pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.c === currentFlag);
+      });
     }
 
     window.closeOrderModal = () => {
@@ -1607,8 +1861,15 @@
 
       const fresh = ord.items.filter((i) => !i.sent);
       const sent = ord.items.filter((i) => i.sent);
-      let html = "";
+      const freshCount = fresh.reduce((a, b) => a + b.qty, 0);
 
+      const badge = document.getElementById("orderBadge");
+      badge.textContent = freshCount > 0 ? `${freshCount} da inviare` : "Tutto inviato";
+
+      const sendBtn = document.getElementById("btnSendOrder");
+      sendBtn.textContent = freshCount > 0 ? `✓ Invia Comanda (${freshCount})` : "✓ Comanda Inviata";
+
+      let html = "";
       if (fresh.length) {
         html += `<div style="font-size:0.74rem; font-weight:800; color:var(--sky-dark); margin-top:4px;">NUOVE AGGIUNTE (DA INVIARE)</div>`;
         fresh.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), true); });
@@ -1618,7 +1879,7 @@
         sent.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), false); });
       }
       if (!ord.items.length) {
-        html = `<div style="text-align:center; color:var(--muted); padding:28px 8px; font-size:0.88rem;">Tocca una voce a sinistra</div>`;
+        html = `<div style="text-align:center; color:var(--muted); padding:28px 8px; font-size:0.88rem;">Tocca una voce a sinistra per iniziare la comanda</div>`;
       }
 
       document.getElementById("cartList").innerHTML = html;
@@ -1685,7 +1946,7 @@
       ord.items.forEach((i) => (i.sent = true));
       persist();
       renderCart();
-      toast("Comanda inviata");
+      toast("Comanda inviata!");
     };
 
     // NOTE
@@ -1729,7 +1990,8 @@
 
       let html = `<div style="font-family:monospace;width:270px;padding:8px;">
         <div style="text-align:center;font-weight:bold;">PROLOCO DI MAPPANO</div>
-        <div style="text-align:center;font-size:12px;">Tavolo ${ord.tableId} • ${ord.waiter}</div><hr/>`;
+        <div style="text-align:center;font-size:12px;">Tavolo ${ord.tableId} • ${ord.waiter}</div>
+        ${ord.flag ? `<div style="text-align:center;font-weight:bold;margin-top:4px;">*** ${ord.flag.toUpperCase()} ***</div>` : ""}<hr/>`;
       ["Cucina", "Bar"].forEach((d) => {
         if (grp[d].length) {
           html += `<div style="font-weight:bold;margin:6px 0;">[${d.toUpperCase()}]</div>`;
@@ -1843,7 +2105,7 @@
       let html = "";
       if (ord.covers > 0) {
         const totCov = ord.covers * state.coverCharge;
-        html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;">
+        html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;">
           <span><input type="checkbox" ${splitSet.has("COV") ? "checked" : ""} onchange="toggleSplit('COV')"/> Coperto (${ord.covers}×)</span>
           <strong>${eur(totCov)}</strong>
         </label>`;
@@ -1852,7 +2114,7 @@
         const u = it.price + (it.delta || 0);
         for (let k = 0; k < it.qty; k++) {
           const key = it.uid + "_" + k;
-          html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;">
+          html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;">
             <span><input type="checkbox" ${splitSet.has(key) ? "checked" : ""} onchange="toggleSplit('${key}')"/> 1× ${it.name}</span>
             <strong>${eur(u)}</strong>
           </label>`;
@@ -2077,7 +2339,7 @@
 
     function renderWaiters() {
       document.getElementById("waitersList").innerHTML = state.waiters.map((w) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;">
           <strong>${w.name}</strong>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-sm ${w.active ? "btn-ok" : ""}" onclick="toggleW('${w.id}')">${w.active ? "In turno" : "Off"}</button>
