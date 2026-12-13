@@ -43,7 +43,7 @@
       overflow: hidden;
     }
 
-    /* TOPBAR MINIMALISTA */
+    /* TOPBAR */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--line);
@@ -141,6 +141,7 @@
       color: #fff;
       border-color: #16a34a;
     }
+    .btn-ok:hover { background: #15803d; }
 
     .btn-warn {
       background: #f59e0b;
@@ -287,8 +288,11 @@
       justify-content: center;
       cursor: pointer;
       touch-action: none;
+      user-select: none;
       box-shadow: var(--shadow);
     }
+    .edit-mode-active .t-node { cursor: grab; }
+    .edit-mode-active .t-node:active { cursor: grabbing; }
 
     .t-node.round { border-radius: 50%; }
     .t-node.occ { background: var(--occ-bg); border-color: var(--occ-bd); }
@@ -340,7 +344,10 @@
       padding: 4px;
       cursor: pointer;
       touch-action: none;
+      user-select: none;
     }
+    .edit-mode-active .d-node { cursor: grab; }
+    .edit-mode-active .d-node:active { cursor: grabbing; }
 
     .d-node.wall {
       background: #e2e8f0;
@@ -531,6 +538,26 @@
       cursor: pointer;
     }
 
+    .order-zone-cmd {
+      background: var(--surface-alt);
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .order-zone-pay {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 2px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
     /* MENU MANAGER FULLSCREEN */
     .mgr-cats {
       display: grid;
@@ -628,10 +655,8 @@
 
     <div class="nav-actions">
       <button class="btn btn-sky" id="btnEditMode" onclick="toggleEditMode()">Modifica Piantina</button>
-      <button class="btn" onclick="openCounter()">Banco / Asporto</button>
       <button class="btn" onclick="openWaiters()">Camerieri</button>
       <button class="btn" onclick="openMenuPage()">Menù &amp; Coperto</button>
-      <button class="btn" id="btnBt" onclick="connectBluetooth()">Stampante BT</button>
       <button class="btn" onclick="openCashReport()">Chiusura Cassa</button>
       <button class="btn btn-del" onclick="openResetAllModal()">Reset Totale</button>
     </div>
@@ -709,8 +734,8 @@
       <div class="sheet-hd">
         <h2 id="orderTitle">Tavolo</h2>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-sm" id="btnMove" onclick="openMoveModal()">Sposta / Unisci</button>
-          <button class="btn btn-warn btn-sm" id="btnBill" onclick="markBill()">Conto / Sparecchio</button>
+          <button class="btn btn-sm" onclick="openMoveModal()">Sposta / Unisci</button>
+          <button class="btn btn-warn btn-sm" onclick="markBill()">Conto / Sparecchio</button>
           <button class="btn btn-del btn-sm" onclick="closeOrderModal()">Chiudi</button>
         </div>
       </div>
@@ -724,7 +749,7 @@
 
         <div class="cart-col">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--surface-alt); padding:8px 10px; border-radius:10px; flex-wrap:wrap;">
-            <div id="coversBox" style="display:flex; align-items:center; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:0.85rem; font-weight:700;">Coperti:</span>
               <button class="qty-mini" onclick="changeCovers(-1)">−</button>
               <strong id="coversNum" style="min-width:20px; text-align:center;">2</strong>
@@ -740,14 +765,24 @@
 
           <div style="border-top:1px solid var(--line); padding-top:10px; margin-top:8px; display:flex; flex-direction:column; gap:8px;">
             <div id="coverLine" style="display:flex; justify-content:space-between; font-size:0.84rem; color:var(--muted);"></div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:1.2rem; font-weight:900; color:var(--sky-dark);">
-              <span>Totale</span>
-              <span id="orderTotal">€ 0,00</span>
+
+            <div class="order-zone-cmd">
+              <button class="btn btn-sky" style="flex:1; min-height:46px;" onclick="confirmOrderItems()">
+                ✓ Invia Comanda
+              </button>
+              <button class="btn" style="flex:1; min-height:46px;" onclick="printDeptTicket()">
+                🖨 Stampa Cucina / Bar
+              </button>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button class="btn btn-soft" onclick="confirmOrderItems()">Conferma Comanda</button>
-              <button class="btn" onclick="printDeptTicket()">Stampa Cucina / Bar</button>
-              <button class="btn btn-ok" style="grid-column:span 2; min-height:48px;" onclick="openPayment('full')">Pagamento</button>
+
+            <div class="order-zone-pay">
+              <div>
+                <div style="font-size:0.74rem; font-weight:700; color:var(--muted);">TOTALE TAVOLO</div>
+                <div style="font-size:1.3rem; font-weight:900; color:var(--sky-dark);" id="orderTotal">€ 0,00</div>
+              </div>
+              <button class="btn btn-ok" style="min-height:50px; padding:0 22px; font-size:1rem;" onclick="openPayment('full')">
+                💶 Pagamento
+              </button>
             </div>
           </div>
         </div>
@@ -1103,7 +1138,6 @@
     let splitSet = new Set();
     let lastReceipt = null;
     let stayInPay = false;
-    let btChar = null;
 
     try {
       const raw = localStorage.getItem(STORE_KEY);
@@ -1128,7 +1162,7 @@
       dbRef,
       (snap) => {
         setSync("live");
-        if (isDragging) return;
+        if (isDragging || editMode) return;
         const d = snap.val();
         if (d) {
           state = {
@@ -1184,9 +1218,10 @@
       document.getElementById("selWaiter").innerHTML = wOpts;
     }
 
-    // FLOOR RENDER & SMOOTH DRAG
+    // FLOOR RENDER & DIRECT DOCUMENT DRAG
     function renderFloor() {
       const canvas = document.getElementById("canvas");
+      canvas.classList.toggle("edit-mode-active", editMode);
       canvas.innerHTML = "";
 
       const isEmpty = state.tables.length === 0 && state.decors.length === 0;
@@ -1248,51 +1283,73 @@
     }
 
     function bindDrag(el, kind, id) {
-      let sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
-
-      el.addEventListener("pointerdown", (e) => {
+      const startDrag = (clientX, clientY) => {
         if (!editMode) {
           if (kind === "table") openTableOrder(id);
           return;
         }
-        e.preventDefault();
-        e.stopPropagation();
-        pickElement(kind, id);
-
         const item = kind === "table"
           ? state.tables.find((x) => x.id === id)
           : state.decors.find((x) => x.id === id);
         if (!item) return;
 
+        pickElement(kind, id);
         isDragging = true;
-        sx = e.clientX;
-        sy = e.clientY;
-        ox = item.x;
-        oy = item.y;
-        moved = false;
-        el.setPointerCapture(e.pointerId);
+        const sx = clientX;
+        const sy = clientY;
+        const ox = Number(item.x) || 0;
+        const oy = Number(item.y) || 0;
+        let moved = false;
 
-        const onMove = (ev) => {
-          const dx = (ev.clientX - sx) / zoom;
-          const dy = (ev.clientY - sy) / zoom;
+        const moveAt = (cx, cy) => {
+          const dx = (cx - sx) / zoom;
+          const dy = (cy - sy) / zoom;
           if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
-          item.x = Math.max(0, Math.min(2280, Math.round((ox + dx) / 10) * 10));
-          item.y = Math.max(0, Math.min(1480, Math.round((oy + dy) / 10) * 10));
-          el.style.left = item.x + "px";
-          el.style.top = item.y + "px";
+          const nx = Math.max(0, Math.min(2300, Math.round((ox + dx) / 4) * 4));
+          const ny = Math.max(0, Math.min(1500, Math.round((oy + dy) / 4) * 4));
+          item.x = nx;
+          item.y = ny;
+          el.style.left = nx + "px";
+          el.style.top = ny + "px";
         };
 
-        const onUp = (ev) => {
-          el.releasePointerCapture(ev.pointerId);
-          el.removeEventListener("pointermove", onMove);
-          el.removeEventListener("pointerup", onUp);
+        const onMouseMove = (ev) => moveAt(ev.clientX, ev.clientY);
+        const onTouchMove = (ev) => {
+          if (ev.touches && ev.touches[0]) {
+            ev.preventDefault();
+            moveAt(ev.touches[0].clientX, ev.touches[0].clientY);
+          }
+        };
+
+        const endDrag = () => {
+          document.removeEventListener("mousemove", onMouseMove);
+          document.removeEventListener("mouseup", endDrag);
+          document.removeEventListener("touchmove", onTouchMove);
+          document.removeEventListener("touchend", endDrag);
+          document.removeEventListener("touchcancel", endDrag);
           isDragging = false;
           if (moved) persist();
         };
 
-        el.addEventListener("pointermove", onMove);
-        el.addEventListener("pointerup", onUp);
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", endDrag);
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        document.addEventListener("touchend", endDrag);
+        document.addEventListener("touchcancel", endDrag);
+      };
+
+      el.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        startDrag(e.clientX, e.clientY);
       });
+
+      el.addEventListener("touchstart", (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        e.stopPropagation();
+        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
     }
 
     window.toggleEditMode = () => {
@@ -1304,6 +1361,7 @@
       if (!editMode) {
         selected = null;
         document.getElementById("selBox").style.display = "none";
+        persist();
       } else {
         refreshEditSelects();
       }
@@ -1311,6 +1369,7 @@
     };
 
     function pickElement(kind, id) {
+      const same = selected?.kind === kind && selected?.id === id;
       selected = { kind, id };
       const box = document.getElementById("selBox");
       const wSel = document.getElementById("selWaiter");
@@ -1335,7 +1394,11 @@
         btnWP.style.display = "inline-flex";
         btnWM.style.display = "inline-flex";
       }
-      renderFloor();
+      if (!same) {
+        document.querySelectorAll(".t-node, .d-node").forEach((n) => n.classList.remove("sel"));
+        const activeEl = document.querySelector(`.t-node[data-id="${id}"], .d-node[data-id="${id}"]`);
+        if (activeEl) activeEl.classList.add("sel");
+      }
     }
 
     window.addTable = () => {
@@ -1351,8 +1414,9 @@
       state.tables.push({ id, waiter, shape, x, y, rot: 0 });
       persist();
       refreshEditSelects();
+      renderFloor();
       pickElement("table", id);
-      toast("Aggiunto Tavolo " + id);
+      toast("Aggiunto Tavolo " + id + " — ora puoi trascinarlo");
     };
 
     window.addDecor = (label, w, h, isWall) => {
@@ -1362,6 +1426,7 @@
       const id = "d_" + Date.now();
       state.decors.push({ id, label, w, h, isWall, x, y, rot: 0 });
       persist();
+      renderFloor();
       pickElement("decor", id);
     };
 
@@ -1442,7 +1507,6 @@
       if (!state.orders[id]) {
         state.orders[id] = {
           tableId: id,
-          isCounter: false,
           covers: 2,
           waiter: tObj?.waiter || state.waiters[0]?.name || "",
           status: "occ",
@@ -1457,30 +1521,9 @@
       openOrderSheet();
     };
 
-    window.openCounter = () => {
-      activeTable = "BANCO";
-      if (!state.orders["BANCO"]) {
-        state.orders["BANCO"] = {
-          tableId: "BANCO",
-          isCounter: true,
-          covers: 0,
-          waiter: state.waiters[0]?.name || "Banco",
-          status: "occ",
-          openedAt: Date.now(),
-          items: [],
-          romanaPaid: 0,
-          romanaAmt: 0
-        };
-      }
-      openOrderSheet();
-    };
-
     function openOrderSheet() {
       const ord = state.orders[activeTable];
-      document.getElementById("orderTitle").textContent = ord.isCounter ? "Banco / Asporto" : "Tavolo " + activeTable;
-      document.getElementById("coversBox").style.display = ord.isCounter ? "none" : "flex";
-      document.getElementById("btnMove").style.display = ord.isCounter ? "none" : "inline-flex";
-      document.getElementById("btnBill").style.display = ord.isCounter ? "none" : "inline-flex";
+      document.getElementById("orderTitle").textContent = "Tavolo " + activeTable;
 
       const wSel = document.getElementById("orderWaiter");
       wSel.innerHTML = state.waiters.map((w) => `<option value="${w.name}">${w.name}</option>`).join("");
@@ -1548,7 +1591,7 @@
     function calcGross(ord) {
       if (!ord) return 0;
       const items = ord.items.reduce((a, b) => a + (b.price + (b.delta || 0)) * b.qty, 0);
-      const cov = ord.isCounter ? 0 : ord.covers * state.coverCharge;
+      const cov = ord.covers * state.coverCharge;
       return Math.max(0, items + cov);
     }
 
@@ -1560,20 +1603,18 @@
       const ord = state.orders[activeTable];
       if (!ord) return;
       document.getElementById("coversNum").textContent = ord.covers;
-      const covLine = document.getElementById("coverLine");
-      covLine.style.display = ord.isCounter ? "none" : "flex";
-      covLine.innerHTML = `<span>Coperto (${ord.covers} × ${eur(state.coverCharge)})</span><span>${eur(ord.covers * state.coverCharge)}</span>`;
+      document.getElementById("coverLine").innerHTML = `<span>Coperto (${ord.covers} × ${eur(state.coverCharge)})</span><span>${eur(ord.covers * state.coverCharge)}</span>`;
 
       const fresh = ord.items.filter((i) => !i.sent);
       const sent = ord.items.filter((i) => i.sent);
       let html = "";
 
       if (fresh.length) {
-        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--sky-dark); margin-top:4px;">NUOVE AGGIUNTE</div>`;
+        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--sky-dark); margin-top:4px;">NUOVE AGGIUNTE (DA INVIARE)</div>`;
         fresh.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), true); });
       }
       if (sent.length) {
-        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-top:8px;">CONFERMATE</div>`;
+        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-top:8px;">INVIATE</div>`;
         sent.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), false); });
       }
       if (!ord.items.length) {
@@ -1644,7 +1685,7 @@
       ord.items.forEach((i) => (i.sent = true));
       persist();
       renderCart();
-      toast("Comanda confermata");
+      toast("Comanda inviata");
     };
 
     // NOTE
@@ -1737,7 +1778,7 @@
       renderFloor();
     };
 
-    // PAYMENT (NO CASH CHANGE, STAY IN SPLIT MODE)
+    // PAYMENT
     window.openPayment = (mode = "full") => {
       const ord = state.orders[activeTable];
       if (!ord) return;
@@ -1745,7 +1786,7 @@
       document.getElementById("discEur").value = "";
       romanaN = Math.max(2, ord.covers || 2);
       splitSet.clear();
-      document.getElementById("payTitle").textContent = "Pagamento — " + (ord.isCounter ? "Banco" : "Tavolo " + ord.tableId);
+      document.getElementById("payTitle").textContent = "Pagamento — Tavolo " + ord.tableId;
       setPayMode(mode);
       document.getElementById("payModal").classList.add("open");
     };
@@ -1800,7 +1841,7 @@
     function renderSplit() {
       const ord = state.orders[activeTable];
       let html = "";
-      if (!ord.isCounter && ord.covers > 0) {
+      if (ord.covers > 0) {
         const totCov = ord.covers * state.coverCharge;
         html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;">
           <span><input type="checkbox" ${splitSet.has("COV") ? "checked" : ""} onchange="toggleSplit('COV')"/> Coperto (${ord.covers}×)</span>
@@ -1829,7 +1870,7 @@
     function splitTotal() {
       const ord = state.orders[activeTable];
       let s = 0;
-      if (splitSet.has("COV") && !ord.isCounter) s += ord.covers * state.coverCharge;
+      if (splitSet.has("COV")) s += ord.covers * state.coverCharge;
       ord.items.forEach((it) => {
         const u = it.price + (it.delta || 0);
         for (let k = 0; k < it.qty; k++) if (splitSet.has(it.uid + "_" + k)) s += u;
@@ -1855,7 +1896,7 @@
 
       if (payMode === "full") {
         amt = discountedRes();
-        if (!ord.isCounter && ord.covers > 0) lines.push({ label: `${ord.covers}× Coperto`, price: ord.covers * state.coverCharge });
+        if (ord.covers > 0) lines.push({ label: `${ord.covers}× Coperto`, price: ord.covers * state.coverCharge });
         ord.items.forEach((it) => lines.push({ label: `${it.qty}× ${it.name}`, price: (it.price + (it.delta || 0)) * it.qty }));
         closed = true;
       } else if (payMode === "romana") {
@@ -1934,44 +1975,8 @@
       }
     };
 
-    window.connectBluetooth = async () => {
-      if (!navigator.bluetooth) return toast("Web Bluetooth non supportato su questo browser");
-      try {
-        const dev = await navigator.bluetooth.requestDevice({
-          acceptAllDevices: true,
-          optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb", "49535343-fe7d-4ae5-8fa9-9fafd205e455"]
-        });
-        const srv = await dev.gatt.connect();
-        const svcs = await srv.getPrimaryServices();
-        for (const s of svcs) {
-          const cs = await s.getCharacteristics();
-          const w = cs.find((c) => c.properties.write || c.properties.writeWithoutResponse);
-          if (w) { btChar = w; break; }
-        }
-        const b = document.getElementById("btnBt");
-        b.classList.add("active");
-        b.textContent = dev.name || "BT Connessa";
-        toast("Stampante Bluetooth connessa");
-      } catch (_) {
-        toast("Connessione BT annullata");
-      }
-    };
-
-    window.printReceipt = async () => {
+    window.printReceipt = () => {
       if (!lastReceipt) return;
-      if (btChar) {
-        try {
-          const enc = new TextEncoder();
-          let raw = "\x1B\x40\x1B\x61\x01PROLOCO DI MAPPANO\n\x1B\x61\x00";
-          raw += `Tavolo: ${lastReceipt.tableId} (${lastReceipt.method})\n--------------------------------\n`;
-          lastReceipt.lines.forEach((l) => (raw += `${l.label}  ${l.price.toFixed(2)} EUR\n`));
-          raw += `--------------------------------\nTOTALE: ${lastReceipt.total.toFixed(2)} EUR\n\n\n\x1D\x56\x41\x00`;
-          await btChar.writeValue(enc.encode(raw));
-          toast("Inviato via Bluetooth");
-          closeReceipt();
-          return;
-        } catch (_) {}
-      }
       printHtml(`<div style="font-family:monospace;width:76mm;padding:4mm;">${document.getElementById("receiptBox").innerHTML}</div>`);
       closeReceipt();
     };
