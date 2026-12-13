@@ -1588,4 +1588,914 @@
           }
         };
 
-        const endDrag = ()
+        const endDrag = () => {
+          document.removeEventListener("mousemove", onMouseMove);
+          document.removeEventListener("mouseup", endDrag);
+          document.removeEventListener("touchmove", onTouchMove);
+          document.removeEventListener("touchend", endDrag);
+          document.removeEventListener("touchcancel", endDrag);
+          isDragging = false;
+          if (moved) persist();
+        };
+
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", endDrag);
+        document.addEventListener("touchmove", onTouchMove, { passive: false });
+        document.addEventListener("touchend", endDrag);
+        document.addEventListener("touchcancel", endDrag);
+      };
+
+      el.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        startDrag(e.clientX, e.clientY);
+      });
+
+      el.addEventListener("touchstart", (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        e.stopPropagation();
+        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+    }
+
+    window.toggleEditMode = () => {
+      editMode = !editMode;
+      const btn = document.getElementById("btnEditMode");
+      btn.classList.toggle("active", editMode);
+      btn.textContent = editMode ? "Fine Modifica" : "Modifica Piantina";
+      document.getElementById("editBar").classList.toggle("show", editMode);
+      if (!editMode) {
+        selected = null;
+        document.getElementById("selBox").style.display = "none";
+        persist();
+      } else {
+        refreshEditSelects();
+      }
+      renderFloor();
+    };
+
+    function pickElement(kind, id) {
+      const same = selected?.kind === kind && String(selected?.id) === String(id);
+      selected = { kind, id: String(id) };
+      const box = document.getElementById("selBox");
+      const wSel = document.getElementById("selWaiter");
+      const btnShape = document.getElementById("btnShape");
+      const btnLock = document.getElementById("btnLock");
+      const btnWP = document.getElementById("btnWPlus");
+      const btnWM = document.getElementById("btnWMinus");
+
+      const item = kind === "table"
+        ? state.tables.find((x) => String(x.id) === String(id))
+        : state.decors.find((x) => String(x.id) === String(id));
+      if (!item) return;
+
+      box.style.display = "flex";
+      btnLock.textContent = item?.locked ? "Sblocca" : "Blocca";
+
+      if (kind === "table") {
+        document.getElementById("selLabel").textContent = "Tavolo " + id;
+        wSel.style.display = "inline-block";
+        wSel.value = item.waiter || "";
+        btnShape.style.display = "inline-flex";
+        btnWP.style.display = "none";
+        btnWM.style.display = "none";
+      } else {
+        document.getElementById("selLabel").textContent = item.label;
+        wSel.style.display = "none";
+        btnShape.style.display = "none";
+        btnWP.style.display = "inline-flex";
+        btnWM.style.display = "inline-flex";
+      }
+      if (!same) {
+        document.querySelectorAll(".t-node, .d-node").forEach((n) => n.classList.remove("sel"));
+        const activeEl = document.querySelector(`.t-node[data-id="${id}"], .d-node[data-id="${id}"]`);
+        if (activeEl) activeEl.classList.add("sel");
+      }
+    }
+
+    window.addTable = () => {
+      const id = String(document.getElementById("addTableNum").value || "");
+      if (!id) return toast("Tutti i tavoli sono già presenti");
+      const waiter = document.getElementById("addTableWaiter").value;
+      const shape = document.getElementById("addTableShape").value;
+      const vp = document.getElementById("viewport");
+      const idx = state.tables.length;
+      const x = Math.round((vp.scrollLeft + 120 + (idx % 6) * 120) / zoom / 10) * 10;
+      const y = Math.round((vp.scrollTop + 120 + Math.floor(idx / 6) * 130) / zoom / 10) * 10;
+
+      state.tables.push({ id, waiter, shape, x, y, rot: 0, locked: false });
+      persist();
+      refreshEditSelects();
+      renderFloor();
+      pickElement("table", id);
+      toast("Aggiunto Tavolo " + id + " — trascinalo dove preferisci");
+    };
+
+    window.addDecor = (label, w, h, isWall) => {
+      const vp = document.getElementById("viewport");
+      const x = Math.round((vp.scrollLeft + 180) / zoom / 10) * 10;
+      const y = Math.round((vp.scrollTop + 180) / zoom / 10) * 10;
+      const id = "d_" + Date.now();
+      state.decors.push({ id, label, w, h, isWall, x, y, rot: 0, locked: false });
+      persist();
+      renderFloor();
+      pickElement("decor", id);
+    };
+
+    window.toggleLockSel = () => {
+      if (!selected) return;
+      const it = selected.kind === "table"
+        ? state.tables.find((x) => String(x.id) === String(selected.id))
+        : state.decors.find((x) => String(x.id) === String(selected.id));
+      if (!it) return;
+      it.locked = !it.locked;
+      persist();
+      renderFloor();
+      pickElement(selected.kind, selected.id);
+      toast(it.locked ? "Elemento bloccato" : "Elemento sbloccato");
+    };
+
+    window.rotateSel = (deg, zero = false) => {
+      if (!selected) return;
+      const it = selected.kind === "table"
+        ? state.tables.find((x) => String(x.id) === String(selected.id))
+        : state.decors.find((x) => String(x.id) === String(selected.id));
+      if (!it) return;
+      it.rot = zero ? 0 : ((it.rot || 0) + deg) % 360;
+      persist();
+      renderFloor();
+    };
+
+    window.setSelectedWaiter = (w) => {
+      if (!selected || selected.kind !== "table") return;
+      const t = state.tables.find((x) => String(x.id) === String(selected.id));
+      if (t) {
+        t.waiter = w;
+        if (state.orders[t.id]) state.orders[t.id].waiter = w;
+        persist();
+        renderFloor();
+      }
+    };
+
+    window.toggleShapeSel = () => {
+      if (!selected || selected.kind !== "table") return;
+      const t = state.tables.find((x) => String(x.id) === String(selected.id));
+      if (t) {
+        t.shape = t.shape === "round" ? "square" : "round";
+        persist();
+        renderFloor();
+      }
+    };
+
+    window.resizeSel = (dw, dh) => {
+      if (!selected || selected.kind !== "decor") return;
+      const d = state.decors.find((x) => String(x.id) === String(selected.id));
+      if (d) {
+        d.w = Math.max(40, d.w + dw);
+        d.h = Math.max(16, d.h + dh);
+        persist();
+        renderFloor();
+      }
+    };
+
+    window.deleteSel = () => {
+      if (!selected) return;
+      if (selected.kind === "table") {
+        if (state.orders[selected.id]) return toast("Tavolo con comanda attiva");
+        state.tables = state.tables.filter((x) => String(x.id) !== String(selected.id));
+      } else {
+        state.decors = state.decors.filter((x) => String(x.id) !== String(selected.id));
+      }
+      selected = null;
+      document.getElementById("selBox").style.display = "none";
+      persist();
+      refreshEditSelects();
+      renderFloor();
+    };
+
+    // ZOOM
+    window.setZoom = (z) => {
+      zoom = Math.max(0.3, Math.min(1.5, Number(z.toFixed(2))));
+      document.getElementById("canvas").style.transform = `scale(${zoom})`;
+      document.getElementById("zoomPct").textContent = Math.round(zoom * 100) + "%";
+    };
+    window.stepZoom = (d) => setZoom(zoom + d);
+    window.fitView = () => {
+      const vp = document.getElementById("viewport");
+      setZoom(Math.min((vp.clientWidth - 20) / 2400, (vp.clientHeight - 20) / 1600));
+    };
+
+    // ORDERS
+    window.openTableOrder = (id) => {
+      const tid = String(id);
+      const tObj = state.tables.find((x) => String(x.id) === tid);
+      if (!tObj) return;
+      activeTable = tid;
+
+      if (!state.orders[tid]) {
+        state.orders[tid] = {
+          tableId: tid,
+          covers: 2,
+          waiter: tObj.waiter || state.waiters[0]?.name || "",
+          status: "occ",
+          flag: "",
+          openedAt: Date.now(),
+          items: [],
+          romanaPaid: 0,
+          romanaAmt: 0
+        };
+        persist();
+        renderFloor();
+      }
+      openOrderSheet();
+    };
+
+    function openOrderSheet() {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      document.getElementById("orderTitle").textContent = "Tavolo " + activeTable;
+
+      const wSel = document.getElementById("orderWaiter");
+      wSel.innerHTML = state.waiters.map((w) => `<option value="${w.name}">${w.name}</option>`).join("");
+      wSel.value = ord.waiter || "";
+
+      activeCat = "Tutti";
+      document.getElementById("orderSearch").value = "";
+      syncFlagPills(ord.flag || "");
+      renderOrderCats();
+      renderOrderProducts();
+      renderCart();
+      document.getElementById("orderModal").classList.add("open");
+    }
+
+    window.setOrderFlag = (f) => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.flag = f;
+      syncFlagPills(f);
+      persist();
+      renderFloor();
+      toast(f ? "Avviso attivo: " + f : "Avviso rimosso");
+    };
+
+    function syncFlagPills(currentFlag) {
+      document.querySelectorAll(".course-pill").forEach((pill) => {
+        pill.classList.toggle("active", pill.dataset.c === currentFlag);
+      });
+    }
+
+    window.closeOrderModal = () => {
+      const ord = state.orders[activeTable];
+      if (ord && ord.items.length === 0 && !ord.romanaAmt) {
+        delete state.orders[activeTable];
+        persist();
+      }
+      activeTable = null;
+      document.getElementById("orderModal").classList.remove("open");
+      renderFloor();
+    };
+
+    function renderOrderCats() {
+      document.getElementById("orderCats").innerHTML = ["Tutti", ...CATS]
+        .map((c) => `<button class="cat-btn ${c === activeCat ? "active" : ""}" onclick="pickOrderCat('${c}')">${c}</button>`)
+        .join("");
+    }
+
+    window.pickOrderCat = (c) => {
+      activeCat = c;
+      renderOrderCats();
+      renderOrderProducts();
+    };
+
+    window.renderOrderProducts = () => {
+      const q = document.getElementById("orderSearch").value.toLowerCase().trim();
+      const list = state.menu.filter((m) => (activeCat === "Tutti" || m.cat === activeCat) && (!q || m.name.toLowerCase().includes(q)));
+      document.getElementById("orderProducts").innerHTML = list
+        .map((m) => `<div class="p-card" onclick="addCartItem('${m.id}')"><div class="p-title">${m.name}</div><div class="p-price">${eur(m.price)}</div></div>`)
+        .join("");
+    };
+
+    window.addCartItem = (menuId) => {
+      const m = state.menu.find((x) => x.id === menuId);
+      const ord = state.orders[activeTable];
+      if (!m || !ord) return;
+      ord.items.push({
+        uid: "u_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        name: m.name,
+        price: m.price,
+        dept: m.dept || "Cucina",
+        qty: 1,
+        sent: false,
+        note: "",
+        course: "Marcia 1 (Subito)",
+        delta: 0
+      });
+      persist();
+      renderCart();
+      renderFloor();
+    };
+
+    function calcGross(ord) {
+      if (!ord) return 0;
+      const items = (ord.items || []).reduce((a, b) => a + (b.price + (b.delta || 0)) * b.qty, 0);
+      const cov = ord.covers * state.coverCharge;
+      return Math.max(0, items + cov);
+    }
+
+    function calcResidual(ord) {
+      return Math.max(0, calcGross(ord) - (ord.romanaAmt || 0));
+    }
+
+    function renderCart() {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      document.getElementById("coversNum").textContent = ord.covers;
+      document.getElementById("coverLine").innerHTML = `<span>Coperto (${ord.covers} × ${eur(state.coverCharge)})</span><span>${eur(ord.covers * state.coverCharge)}</span>`;
+
+      const fresh = ord.items.filter((i) => !i.sent);
+      const sent = ord.items.filter((i) => i.sent);
+      const freshCount = fresh.reduce((a, b) => a + b.qty, 0);
+
+      const badge = document.getElementById("orderBadge");
+      badge.textContent = freshCount > 0 ? `${freshCount} da inviare` : "Tutto inviato";
+
+      const sendBtn = document.getElementById("btnSendOrder");
+      sendBtn.textContent = freshCount > 0 ? `✓ Invia Comanda (${freshCount})` : "✓ Comanda Inviata";
+
+      let html = "";
+      if (fresh.length) {
+        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--sky-dark); margin-top:4px;">NUOVE AGGIUNTE (DA INVIARE)</div>`;
+        fresh.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), true); });
+      }
+      if (sent.length) {
+        html += `<div style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-top:8px;">INVIATE</div>`;
+        sent.forEach((it) => { html += rowHtml(it, ord.items.indexOf(it), false); });
+      }
+      if (!ord.items.length) {
+        html = `<div style="text-align:center; color:var(--muted); padding:28px 8px; font-size:0.88rem;">Tocca una voce a sinistra per iniziare la comanda</div>`;
+      }
+
+      document.getElementById("cartList").innerHTML = html;
+      document.getElementById("orderTotal").textContent = eur(calcResidual(ord));
+    }
+
+    function rowHtml(it, idx, isNew) {
+      const unit = it.price + (it.delta || 0);
+      const info = [it.course !== "Marcia 1 (Subito)" ? it.course : "", it.note, it.delta ? `${it.delta > 0 ? "+" : ""}${eur(it.delta)}` : ""].filter(Boolean).join(" • ");
+      return `
+        <div class="c-row ${isNew ? "new-item" : ""}">
+          <div style="flex:1; cursor:pointer;" onclick="openNote(${idx})">
+            <div style="font-weight:700; font-size:0.88rem;">${it.name} — ${eur(unit * it.qty)}</div>
+            ${info ? `<div style="font-size:0.75rem; color:var(--muted);">${info}</div>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <button class="qty-mini" onclick="stepQty(${idx}, -1)">−</button>
+            <strong style="min-width:18px; text-align:center;">${it.qty}</strong>
+            <button class="qty-mini" onclick="stepQty(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.stepQty = (idx, d) => {
+      const ord = state.orders[activeTable];
+      if (!ord?.items[idx]) return;
+      ord.items[idx].qty += d;
+      if (ord.items[idx].qty <= 0) ord.items.splice(idx, 1);
+      persist();
+      renderCart();
+      renderFloor();
+    };
+
+    window.changeCovers = (d) => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.covers = Math.max(1, ord.covers + d);
+      persist();
+      renderCart();
+      renderFloor();
+    };
+
+    window.changeOrderWaiter = (w) => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.waiter = w;
+      persist();
+      renderFloor();
+    };
+
+    window.markBill = () => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.status = ord.status === "bill" ? "occ" : "bill";
+      persist();
+      renderFloor();
+      toast(ord.status === "bill" ? "Stato: Conto / Sparecchio" : "Stato: Occupato");
+    };
+
+    window.confirmOrderItems = () => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      ord.items.forEach((i) => (i.sent = true));
+      persist();
+      renderCart();
+      toast("Comanda inviata!");
+    };
+
+    // NOTE
+    window.openNote = (idx) => {
+      noteIdx = idx;
+      const it = state.orders[activeTable].items[idx];
+      document.getElementById("noteTitle").textContent = it.name;
+      document.getElementById("noteCourse").value = it.course || "Marcia 1 (Subito)";
+      document.getElementById("noteText").value = it.note || "";
+      document.getElementById("noteDelta").value = it.delta || 0;
+      document.getElementById("noteModal").classList.add("open");
+    };
+
+    window.addTagNote = (txt) => {
+      const inp = document.getElementById("noteText");
+      inp.value = inp.value ? inp.value + ", " + txt : txt;
+    };
+
+    window.saveNoteItem = () => {
+      const it = state.orders[activeTable].items[noteIdx];
+      if (it) {
+        it.course = document.getElementById("noteCourse").value;
+        it.note = document.getElementById("noteText").value.trim();
+        it.delta = parseFloat(document.getElementById("noteDelta").value) || 0;
+        persist();
+        renderCart();
+      }
+      closeModal("noteModal");
+    };
+
+    // DEPT TICKET
+    window.printDeptTicket = () => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      const fresh = ord.items.filter((i) => !i.sent);
+      const list = fresh.length ? fresh : ord.items;
+      if (!list.length) return toast("Nessuna voce da stampare");
+
+      const grp = { Cucina: [], Bar: [] };
+      list.forEach((i) => grp[i.dept === "Bar" ? "Bar" : "Cucina"].push(i));
+
+      let html = `<div style="font-family:monospace;width:270px;padding:8px;">
+        <div style="text-align:center;font-weight:bold;">PROLOCO DI MAPPANO</div>
+        <div style="text-align:center;font-size:12px;">Tavolo ${ord.tableId} • ${ord.waiter}</div>
+        ${ord.flag ? `<div style="text-align:center;font-weight:bold;margin-top:4px;">*** ${ord.flag.toUpperCase()} ***</div>` : ""}<hr/>`;
+      ["Cucina", "Bar"].forEach((d) => {
+        if (grp[d].length) {
+          html += `<div style="font-weight:bold;margin:6px 0;">[${d.toUpperCase()}]</div>`;
+          grp[d].forEach((i) => {
+            html += `<div>${i.qty}x ${i.name}</div>`;
+            if (i.course && i.course !== "Marcia 1 (Subito)") html += `<div style="font-size:11px;">${i.course}</div>`;
+            if (i.note) html += `<div style="font-size:11px;">Nota: ${i.note}</div>`;
+          });
+        }
+      });
+      html += `</div>`;
+
+      ord.items.forEach((i) => (i.sent = true));
+      persist();
+      renderCart();
+      printHtml(html);
+    };
+
+    // MOVE / MERGE
+    window.openMoveModal = () => {
+      const others = state.tables.filter((t) => String(t.id) !== String(activeTable));
+      if (!others.length) return toast("Nessun altro tavolo");
+      document.getElementById("moveTarget").innerHTML = others
+        .map((t) => `<option value="${t.id}">Tavolo ${t.id} ${state.orders[t.id] ? "(Unisci)" : "(Sposta)"}</option>`)
+        .join("");
+      document.getElementById("moveModal").classList.add("open");
+    };
+
+    window.doMoveMerge = () => {
+      const dstId = String(document.getElementById("moveTarget").value || "");
+      const src = state.orders[activeTable];
+      if (!dstId || !src) return;
+      if (!state.orders[dstId]) {
+        src.tableId = dstId;
+        state.orders[dstId] = src;
+      } else {
+        state.orders[dstId].covers += src.covers;
+        state.orders[dstId].items.push(...src.items);
+        state.orders[dstId].romanaAmt = (state.orders[dstId].romanaAmt || 0) + (src.romanaAmt || 0);
+      }
+      delete state.orders[activeTable];
+      persist();
+      closeModal("moveModal");
+      activeTable = dstId;
+      openOrderSheet();
+      renderFloor();
+    };
+
+    // PAYMENT
+    window.openPayment = (mode = "full") => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      disc = { type: "none", val: 0 };
+      document.getElementById("discEur").value = "";
+      romanaN = Math.max(2, ord.covers || 2);
+      splitSet.clear();
+      document.getElementById("payTitle").textContent = "Pagamento — Tavolo " + ord.tableId;
+      setPayMode(mode);
+      document.getElementById("payModal").classList.add("open");
+    };
+
+    window.closePayModal = () => {
+      document.getElementById("payModal").classList.remove("open");
+      renderCart();
+    };
+
+    window.setPayMode = (m) => {
+      payMode = m;
+      document.getElementById("tabFull").classList.toggle("active", m === "full");
+      document.getElementById("tabRomana").classList.toggle("active", m === "romana");
+      document.getElementById("tabSplit").classList.toggle("active", m === "split");
+      document.getElementById("boxFull").style.display = m === "full" ? "block" : "none";
+      document.getElementById("boxRomana").style.display = m === "romana" ? "block" : "none";
+      document.getElementById("boxSplit").style.display = m === "split" ? "block" : "none";
+      refreshPay();
+    };
+
+    window.setDisc = (t) => {
+      disc.type = t;
+      if (t === "eur") disc.val = parseFloat(document.getElementById("discEur").value) || 0;
+      refreshPay();
+    };
+
+    function discountedRes() {
+      const base = calcResidual(state.orders[activeTable]);
+      if (disc.type === "10") return Math.max(0, base * 0.9);
+      if (disc.type === "round") return Math.floor(base);
+      if (disc.type === "eur") return Math.max(0, base - disc.val);
+      return base;
+    }
+
+    window.stepRomana = (d) => {
+      romanaN = Math.max(1, romanaN + d);
+      refreshPay();
+    };
+
+    function refreshPay() {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+      const r = discountedRes();
+      document.getElementById("payRes").textContent = eur(r);
+      document.getElementById("fullAmt").textContent = eur(r);
+      document.getElementById("romanaNum").textContent = romanaN;
+      document.getElementById("romanaInfo").textContent = `Quote pagate: ${ord.romanaPaid || 0}`;
+      document.getElementById("romanaQuota").textContent = eur(romanaN > 0 ? r / romanaN : r);
+      if (payMode === "split") renderSplit();
+    }
+
+    function renderSplit() {
+      const ord = state.orders[activeTable];
+      let html = "";
+      if (ord.covers > 0) {
+        const totCov = ord.covers * state.coverCharge;
+        html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;">
+          <span><input type="checkbox" ${splitSet.has("COV") ? "checked" : ""} onchange="toggleSplit('COV')"/> Coperto (${ord.covers}×)</span>
+          <strong>${eur(totCov)}</strong>
+        </label>`;
+      }
+      ord.items.forEach((it) => {
+        const u = it.price + (it.delta || 0);
+        for (let k = 0; k < it.qty; k++) {
+          const key = it.uid + "_" + k;
+          html += `<label style="display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;">
+            <span><input type="checkbox" ${splitSet.has(key) ? "checked" : ""} onchange="toggleSplit('${key}')"/> 1× ${it.name}</span>
+            <strong>${eur(u)}</strong>
+          </label>`;
+        }
+      });
+      document.getElementById("splitList").innerHTML = html;
+      document.getElementById("splitSum").textContent = eur(splitTotal());
+    }
+
+    window.toggleSplit = (key) => {
+      if (splitSet.has(key)) splitSet.delete(key); else splitSet.add(key);
+      document.getElementById("splitSum").textContent = eur(splitTotal());
+    };
+
+    function splitTotal() {
+      const ord = state.orders[activeTable];
+      let s = 0;
+      if (splitSet.has("COV")) s += ord.covers * state.coverCharge;
+      ord.items.forEach((it) => {
+        const u = it.price + (it.delta || 0);
+        for (let k = 0; k < it.qty; k++) if (splitSet.has(it.uid + "_" + k)) s += u;
+      });
+      return s;
+    }
+
+    window.setMethod = (m) => {
+      payMethod = m;
+      document.getElementById("mCash").classList.toggle("active", m === "Contanti");
+      document.getElementById("mCard").classList.toggle("active", m === "Carta / POS");
+      document.getElementById("mSat").classList.toggle("active", m === "Satispay");
+    };
+
+    window.confirmPayment = () => {
+      const ord = state.orders[activeTable];
+      if (!ord) return;
+
+      let amt = 0;
+      let lines = [];
+      let closed = false;
+      stayInPay = false;
+
+      if (payMode === "full") {
+        amt = discountedRes();
+        if (ord.covers > 0) lines.push({ label: `${ord.covers}× Coperto`, price: ord.covers * state.coverCharge });
+        ord.items.forEach((it) => lines.push({ label: `${it.qty}× ${it.name}`, price: (it.price + (it.delta || 0)) * it.qty }));
+        closed = true;
+      } else if (payMode === "romana") {
+        const r = discountedRes();
+        amt = romanaN > 0 ? Number((r / romanaN).toFixed(2)) : r;
+        if (amt <= 0) return toast("Importo nullo");
+        lines.push({ label: `Quota Alla Romana (1/${romanaN})`, price: amt });
+        ord.romanaPaid = (ord.romanaPaid || 0) + 1;
+        ord.romanaAmt = Number(((ord.romanaAmt || 0) + amt).toFixed(2));
+        romanaN = Math.max(1, romanaN - 1);
+        if (calcResidual(ord) <= 0.05) closed = true;
+        else stayInPay = true;
+      } else if (payMode === "split") {
+        amt = splitTotal();
+        if (amt <= 0) return toast("Seleziona almeno una voce");
+        if (splitSet.has("COV")) {
+          lines.push({ label: `${ord.covers}× Coperto`, price: ord.covers * state.coverCharge });
+          ord.covers = 0;
+        }
+        const nextItems = [];
+        ord.items.forEach((it) => {
+          let paid = 0;
+          for (let k = 0; k < it.qty; k++) if (splitSet.has(it.uid + "_" + k)) paid++;
+          if (paid > 0) lines.push({ label: `${paid}× ${it.name}`, price: (it.price + (it.delta || 0)) * paid });
+          if (it.qty - paid > 0) nextItems.push({ ...it, qty: it.qty - paid });
+        });
+        ord.items = nextItems;
+        splitSet.clear();
+        if (calcResidual(ord) <= 0.01 && ord.items.length === 0) closed = true;
+        else stayInPay = true;
+      }
+
+      const sale = {
+        id: "S" + Date.now(),
+        ts: Date.now(),
+        tableId: ord.tableId,
+        waiter: ord.waiter,
+        method: payMethod,
+        total: Number(amt.toFixed(2)),
+        covers: closed ? ord.covers : 0,
+        lines
+      };
+      state.sales.push(sale);
+      if (closed) delete state.orders[activeTable];
+
+      persist();
+      renderFloor();
+      openReceipt(sale);
+    };
+
+    function openReceipt(sale) {
+      lastReceipt = sale;
+      const d = new Date(sale.ts).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      document.getElementById("receiptBox").innerHTML = `
+        <div style="text-align:center;font-weight:900;font-size:1.05rem;">PROLOCO DI MAPPANO</div>
+        <div class="r-hr"></div>
+        <div style="font-size:0.78rem;">${d} • Tav. ${sale.tableId}</div>
+        <div style="font-size:0.78rem;">Pagamento: ${sale.method}</div>
+        <div class="r-hr"></div>
+        ${sale.lines.map((l) => `<div class="r-line"><span>${l.label}</span><span>${eur(l.price)}</span></div>`).join("")}
+        <div class="r-hr"></div>
+        <div class="r-line" style="font-size:1.1rem;font-weight:900;"><span>TOTALE</span><span>${eur(sale.total)}</span></div>
+      `;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    window.closeReceipt = () => {
+      document.getElementById("receiptModal").classList.remove("open");
+      if (stayInPay && activeTable && state.orders[activeTable]) {
+        refreshPay();
+      } else {
+        document.getElementById("payModal").classList.remove("open");
+        document.getElementById("orderModal").classList.remove("open");
+        activeTable = null;
+        renderFloor();
+      }
+    };
+
+    window.printReceipt = () => {
+      if (!lastReceipt) return;
+      printHtml(`<div style="font-family:monospace;width:76mm;padding:4mm;">${document.getElementById("receiptBox").innerHTML}</div>`);
+      closeReceipt();
+    };
+
+    function printHtml(html) {
+      const f = document.getElementById("printFrame");
+      const doc = f.contentWindow.document;
+      doc.open();
+      doc.write(`<html><head><style>@page{size:80mm auto;margin:0}body{margin:0;padding:6px;font-family:monospace}.r-line{display:flex;justify-content:space-between;margin:3px 0;font-size:13px}.r-hr{border-top:1px dashed #000;margin:7px 0}</style></head><body>${html}</body></html>`);
+      doc.close();
+      f.contentWindow.focus();
+      f.contentWindow.print();
+    }
+
+    // MENU PAGE
+    window.openMenuPage = () => {
+      document.getElementById("coverInp").value = state.coverCharge;
+      document.getElementById("newCat").innerHTML = CATS.map((c) => `<option value="${c}">${c}</option>`).join("");
+      document.getElementById("mgrFilter").value = "";
+      renderMenuPage();
+      document.getElementById("menuPage").classList.add("open");
+    };
+
+    window.saveCover = () => {
+      const v = parseFloat(document.getElementById("coverInp").value);
+      if (isNaN(v) || v < 0) return toast("Valore non valido");
+      state.coverCharge = v;
+      persist();
+      toast("Coperto salvato: " + eur(v));
+    };
+
+    window.addMenuVoce = () => {
+      const cat = document.getElementById("newCat").value;
+      const name = document.getElementById("newName").value.trim();
+      const price = parseFloat(document.getElementById("newPrice").value);
+      const dept = document.getElementById("newDept").value;
+      if (!name || isNaN(price)) return toast("Compila nome e prezzo");
+      state.menu.push({ id: "m_" + Date.now(), cat, name, price, dept });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      persist();
+      renderMenuPage();
+    };
+
+    window.renderMenuPage = () => {
+      const q = document.getElementById("mgrFilter").value.toLowerCase().trim();
+      document.getElementById("mgrGrid").innerHTML = CATS.map((c) => {
+        const items = state.menu.filter((m) => m.cat === c && (!q || m.name.toLowerCase().includes(q)));
+        return `
+          <div class="mgr-card">
+            <div class="mgr-card-hd"><span>${c}</span><span>${items.length}</span></div>
+            ${items.map((it) => `
+              <div class="mgr-item">
+                <div>
+                  <div style="font-weight:700;font-size:0.92rem;">${it.name}</div>
+                  <div style="font-size:0.75rem;color:var(--muted);">${it.dept}</div>
+                </div>
+                <input type="number" step="0.50" value="${it.price}" style="width:82px;font-weight:700;" onchange="updMenuPrice('${it.id}', this.value)" />
+                <button class="btn btn-del btn-sm" onclick="delMenuItem('${it.id}')">✕</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.updMenuPrice = (id, v) => {
+      const it = state.menu.find((x) => x.id === id);
+      const p = parseFloat(v);
+      if (it && !isNaN(p) && p >= 0) {
+        it.price = p;
+        persist();
+      }
+    };
+
+    window.delMenuItem = (id) => {
+      state.menu = state.menu.filter((x) => x.id !== id);
+      persist();
+      renderMenuPage();
+    };
+
+    // WAITERS
+    window.openWaiters = () => {
+      renderWaiters();
+      document.getElementById("waitersModal").classList.add("open");
+    };
+
+    window.addWaiter = () => {
+      const inp = document.getElementById("waiterInp");
+      const name = inp.value.trim();
+      if (!name) return;
+      state.waiters.push({ id: "w_" + Date.now(), name, active: true });
+      inp.value = "";
+      persist();
+      renderWaiters();
+      refreshEditSelects();
+    };
+
+    function renderWaiters() {
+      document.getElementById("waitersList").innerHTML = state.waiters.map((w) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;">
+          <strong>${w.name}</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm ${w.active ? "btn-ok" : ""}" onclick="toggleW('${w.id}')">${w.active ? "In turno" : "Off"}</button>
+            <button class="btn btn-del btn-sm" onclick="delW('${w.id}')">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.toggleW = (id) => {
+      const w = state.waiters.find((x) => x.id === id);
+      if (w) { w.active = !w.active; persist(); renderWaiters(); refreshEditSelects(); }
+    };
+
+    window.delW = (id) => {
+      state.waiters = state.waiters.filter((x) => x.id !== id);
+      persist();
+      renderWaiters();
+      refreshEditSelects();
+    };
+
+    // CASH REPORT
+    window.openCashReport = () => {
+      const sales = state.sales || [];
+      const tot = sales.reduce((s, x) => s + x.total, 0);
+      const cash = sales.filter((x) => x.method === "Contanti").reduce((s, x) => s + x.total, 0);
+      const elec = tot - cash;
+      const covs = sales.reduce((s, x) => s + (x.covers || 0), 0);
+
+      document.getElementById("cashStats").innerHTML = `
+        <div class="stat"><div class="stat-k">Incasso Totale</div><div class="stat-v">${eur(tot)}</div></div>
+        <div class="stat"><div class="stat-k">Contanti</div><div class="stat-v">${eur(cash)}</div></div>
+        <div class="stat"><div class="stat-k">Carta / Satispay</div><div class="stat-v">${eur(elec)}</div></div>
+        <div class="stat"><div class="stat-k">Scontrini / Coperti</div><div class="stat-v">${sales.length} / ${covs}</div></div>
+      `;
+
+      const map = {};
+      sales.forEach((s) => (s.lines || []).forEach((l) => {
+        const m = l.label.match(/^(\d+)×\s*(.+)$/);
+        const q = m ? parseInt(m[1], 10) : 1;
+        const n = m ? m[2] : l.label;
+        map[n] = (map[n] || 0) + q;
+      }));
+      const top = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      document.getElementById("topList").innerHTML = top.length
+        ? top.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${k}</span><strong>${v}</strong></div>`).join("")
+        : "Nessun dato";
+
+      document.getElementById("salesList").innerHTML = sales.length
+        ? [...sales].reverse().map((s) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:0.84rem;"><span>Tav. ${s.tableId} • ${s.method}</span><strong>${eur(s.total)}</strong></div>`).join("")
+        : "Nessun scontrino";
+
+      document.getElementById("cashModal").classList.add("open");
+    };
+
+    window.exportCsv = () => {
+      const rows = [["ID", "DataOra", "Tavolo", "Cameriere", "Metodo", "Totale"]];
+      state.sales.forEach((s) => rows.push([s.id, new Date(s.ts).toISOString(), s.tableId, s.waiter, s.method, s.total.toFixed(2)]));
+      dl(rows.map((r) => r.join(";")).join("\n"), "incassi_proloco.csv", "text/csv");
+    };
+
+    window.exportJson = () => dl(JSON.stringify(state, null, 2), "backup_proloco.json", "application/json");
+
+    function dl(content, name, type) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type }));
+      a.download = name;
+      a.click();
+    }
+
+    // FULL RESET ALL DATA
+    window.openResetAllModal = () => {
+      document.getElementById("resetConfirmChk").checked = false;
+      document.getElementById("resetModal").classList.add("open");
+    };
+
+    window.executeFullReset = () => {
+      if (!document.getElementById("resetConfirmChk").checked) {
+        return toast("Spunta la casella di conferma");
+      }
+      state = freshState();
+      selected = null;
+      activeTable = null;
+      document.getElementById("selBox").style.display = "none";
+      localStorage.removeItem(STORE_KEY);
+      isLocalSaving = true;
+      set(dbRef, state)
+        .then(() => setSync("live"))
+        .catch(() => setSync("err"))
+        .finally(() => { isLocalSaving = false; });
+      closeModal("resetModal");
+      refreshEditSelects();
+      renderFloor();
+      toast("Tutti i dati sono stati resettati");
+    };
+
+    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+    setInterval(() => { if (!editMode && !isDragging && activeTable === null) renderFloor(); }, 30000);
+
+    refreshEditSelects();
+    renderFloor();
+  </script>
+</body>
+</html>
