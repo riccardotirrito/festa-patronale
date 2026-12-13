@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Proloco di Mappano - Sistema POS</title>
+  <style>
+    :root {
+      --bg-page: #f0f7ff;
+      --bg-surface: #ffffff;
+      --bg-subtle: #e0f0ff;
+      --bg-card: #f8fbff;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --primary-border: #bae6fd;
+      --accent: #0ea5e9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+
+      --status-free: #10b981;
+      --status-free-bg: #ecfdf5;
+      --status-free-border: #6ee7b7;
+
+      --status-occ: #f59e0b;
+      --status-occ-bg: #fffbeb;
+      --status-occ-border: #fcd34d;
+
+      --status-bill: #ef4444;
+      --status-bill-bg: #fef2f2;
+      --status-bill-border: #fca5a5;
+
+      --shadow-sm: 0 2px 6px rgba(2, 132, 199, 0.08);
+      --shadow-md: 0 8px 20px rgba(2, 132, 199, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    header {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+      z-index: 30;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-subtitle {
+      font-size: 0.78rem;
+      opacity: 0.92;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .cloud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .cloud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+    .cloud-dot.online { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .cloud-dot.offline { background: #f87171; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .btn-header:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-header.active {
+      background: #ffffff;
+      color: var(--primary-hover);
+      border-color: #ffffff;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      border-color: var(--primary-border);
+    }
+    .btn-secondary:hover { background: #bae6fd; }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+
+    .btn-success {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .btn-success:hover { background: #059669; }
+
+    .btn-warning {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 0 10px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+    }
+
+    /* LEGEND & STATS BAR */
+    .sub-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--primary-border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-free { background: var(--status-free); }
+    .dot-occ { background: var(--status-occ); }
+    .dot-bill { background: var(--status-bill); }
+
+    /* EDIT TOOLBAR */
+    .edit-toolbar {
+      display: none;
+      background: #e0f2fe;
+      border-bottom: 2px solid #7dd3fc;
+      padding: 10px 16px;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .edit-toolbar.visible {
+      display: flex;
+    }
+
+    .edit-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--primary-border);
+      flex-wrap: wrap;
+    }
+
+    .edit-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary-hover);
+    }
+
+    select, input[type="text"], input[type="number"] {
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-size: 0.92rem;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* FLOOR PLAN VIEWPORT */
+    .floor-wrapper {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: #f4f9ff;
+      background-image:
+        linear-gradient(to right, rgba(2, 132, 199, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .floor-canvas {
+      position: relative;
+      width: 2400px;
+      height: 1600px;
+      transform-origin: 0 0;
+      transition: transform 0.15s ease-out;
+    }
+
+    .empty-floor-hint {
+      position: fixed;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border: 2px dashed var(--primary);
+      border-radius: 20px;
+      padding: 28px 32px;
+      text-align: center;
+      max-width: 440px;
+      box-shadow: var(--shadow-md);
+      z-index: 15;
+    }
+
+    /* TABLE NODES */
+    .table-node {
+      position: absolute;
+      width: 94px;
+      height: 94px;
+      border-radius: 16px;
+      background: var(--status-free-bg);
+      border: 3px solid var(--status-free);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .table-node.round {
+      border-radius: 50%;
+    }
+
+    .table-node.occupied {
+      background: var(--status-occ-bg);
+      border-color: var(--status-occ);
+    }
+
+    .table-node.bill {
+      background: var(--status-bill-bg);
+      border-color: var(--status-bill);
+    }
+
+    .table-node.selected-edit {
+      outline: 4px solid var(--primary);
+      outline-offset: 3px;
+      z-index: 25;
+    }
+
+    .table-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      padding: 4px;
+      pointer-events: none;
+    }
+
+    .table-num {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .table-meta {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .table-total {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary-hover);
+      margin-top: 1px;
+    }
+
+    .table-waiter-tag {
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 1.5px solid var(--primary-border);
+      color: var(--primary-hover);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      pointer-events: none;
+    }
+
+    /* DECORATIVE ELEMENTS */
+    .decor-node {
+      position: absolute;
+      background: #e0f2fe;
+      border: 2.5px solid #0284c7;
+      border-radius: 12px;
+      color: #0369a1;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .decor-node.wall {
+      background: #cbd5e1;
+      border-color: #64748b;
+      color: #1e293b;
+      border-radius: 6px;
+    }
+
+    .decor-node.selected-edit {
+      outline: 4px solid #f59e0b;
+      outline-offset: 3px;
+      z-index: 25;
+    }
+
+    /* ZOOM CONTROLS */
+    .zoom-controls {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      background: #ffffff;
+      border: 2px solid var(--primary-border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-md);
+      z-index: 25;
+    }
+
+    .zoom-label {
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--primary-hover);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* FULLSCREEN & MODAL OVERLAYS */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .overlay.fullscreen {
+      padding: 0;
+      background: var(--bg-page);
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--primary-border);
+    }
+
+    .overlay.fullscreen .modal-box {
+      max-width: 100%;
+      max-height: 100vh;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+    }
+
+    .modal-header {
+      background: #f0f9ff;
+      border-bottom: 2px solid var(--primary-border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      color: var(--primary-hover);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    /* ORDER SPLIT VIEW */
+    .order-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      .order-layout {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+    }
+
+    .menu-pane {
+      padding: 14px;
+      overflow-y: auto;
+      border-right: 2px solid var(--primary-border);
+      background: #f8fbff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cat-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .cat-pill {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--primary-border);
+      background: #ffffff;
+      color: var(--primary-hover);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+    }
+
+    .prod-card {
+      background: #ffffff;
+      border: 1.5px solid var(--primary-border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 86px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+
+    .prod-card:active {
+      transform: scale(0.97);
+      border-color: var(--primary);
+    }
+
+    .prod-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .prod-price {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--primary);
+      margin-top: 8px;
+    }
+
+    /* CART PANE */
+    .cart-pane {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .cart-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f0f9ff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--primary-border);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cart-items-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .cart-section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--primary-hover);
+      background: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-top: 4px;
+    }
+
+    .cart-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+    }
+
+    .cart-item.unsent {
+      border-color: #38bdf8;
+      background: #f0f9ff;
+    }
+
+    .cart-item-info {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .cart-item-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .cart-item-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--primary-border);
+      background: #f0f9ff;
+      color: var(--primary-hover);
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .cart-footer {
+      border-top: 2px solid var(--primary-border);
+      padding-top: 10px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--primary-hover);
+    }
+
+    .cart-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* FULL PAGE MENU MANAGER */
+    .menu-manager-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .cat-card {
+      background: #ffffff;
+      border: 2px solid var(--primary-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cat-card-header {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      padding: 12px 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cat-card-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cat-card-item:last-child {
+      border-bottom: none;
+    }
+
+    /* PAYMENT TABS */
+    .pay-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pay-tab {
+      flex: 1;
+      min-width: 140px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--primary-border);
+      background: #f8fbff;
+      color: var(--primary-hover);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pay-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .method-pills {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .method-pill {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .method-pill.active {
+      border-color: var(--primary);
+      background: #e0f2fe;
+      color: var(--primary-hover);
+    }
+
+    /* RECEIPT PREVIEW */
+    .receipt-paper {
+      width: 300px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 18px 14px;
+      font-family: "Courier New", Courier, monospace;
+      color: #000000;
+      box-shadow: var(--shadow-md);
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin: 4px 0;
+    }
+
+    .receipt-divider {
+      border-top: 1px dashed #000000;
+      margin: 10px 0;
+    }
+
+    /* DASHBOARD STATS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: #f0f9ff;
+      border: 2px solid var(--primary-border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--primary-hover);
+      margin-top: 4px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand-title">
+      <h1>Proloco di Mappano</h1>
+      <div class="brand-subtitle">
+        <span>Gestione Sala &amp; Cassa</span>
+        <span class="cloud-badge" id="cloudStatusBadge">
+          <span class="cloud-dot" id="cloudDot"></span>
+          <span id="cloudText">Connessione Cloud...</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-header" id="btnToggleEdit" onclick="toggleEditMode()">✏️ Modifica Piantina</button>
+      <button class="btn btn-header" onclick="openQuickCounter()">🛍️ Banco / Asporto</button>
+      <button class="btn btn-header" onclick="openWaitersModal()">🧑‍🍳 Camerieri</button>
+      <button class="btn btn-header" onclick="openMenuManager()">📋 Menù &amp; Coperto</button>
+      <button class="btn btn-header" id="btnBluetooth" onclick="connectBluetoothPrinter()">🖨️ Stampante BT</button>
+      <button class="btn btn-header" onclick="openDashboardModal()">📊 Chiusura Cassa</button>
+    </div>
+  </header>
+
+  <!-- STATUS SUB-BAR -->
+  <div class="sub-bar">
+    <div class="legend-group">
+      <div class="legend-item"><span class="dot dot-free"></span> Libero</div>
+      <div class="legend-item"><span class="dot dot-occ"></span> Occupato</div>
+      <div class="legend-item"><span class="dot dot-bill"></span> Conto / Sparecchio</div>
+    </div>
+    <div class="legend-group" id="liveSummaryBar">
+      <span>Tavoli attivi: 0</span>
+    </div>
+  </div>
+
+  <!-- EDIT FLOOR TOOLBAR -->
+  <div class="edit-toolbar" id="editToolbar">
+    <div class="edit-group">
+      <label>Nuovo Tavolo:</label>
+      <select id="newTableIdSelect"></select>
+      <select id="newTableWaiterSelect"></select>
+      <select id="newTableShapeSelect">
+        <option value="square">Quadrato</option>
+        <option value="round">Rotondo</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="addTableToFloor()">+ Aggiungi Tavolo</button>
+    </div>
+
+    <div class="edit-group">
+      <label>Struttura:</label>
+      <button class="btn btn-secondary btn-sm" onclick="addDecor('Bar', 180, 70, false)">+ Bar</button>
+      <button class="btn btn-secondary btn-sm" onclick="addDecor('Caffetteria', 160, 70, false)">+ Caffetteria</button>
+      <button class="btn btn-secondary btn-sm" onclick="addDecor('Cucina', 200, 80, false)">+ Cucina</button>
+      <button class="btn btn-secondary btn-sm" onclick="addDecor('Ingresso', 130, 50, false)">+ Ingresso</button>
+      <button class="btn btn-outline btn-sm" onclick="addDecor('Parete', 220, 22, true)">+ Parete</button>
+    </div>
+
+    <div class="edit-group" id="selectedInspector" style="display:none;">
+      <label id="inspectorTitle">Elemento:</label>
+      <select id="inspectorWaiter" onchange="updateSelectedTableWaiter(this.value)" style="display:none;"></select>
+      <button class="btn btn-outline btn-sm" onclick="rotateSelected(-45)">↺ -45°</button>
+      <button class="btn btn-outline btn-sm" onclick="rotateSelected(-15)">↺ -15°</button>
+      <button class="btn btn-outline btn-sm" onclick="rotateSelected(15)">↻ +15°</button>
+      <button class="btn btn-outline btn-sm" onclick="rotateSelected(45)">↻ +45°</button>
+      <button class="btn btn-outline btn-sm" onclick="rotateSelected(0, true)">0°</button>
+      <button class="btn btn-secondary btn-sm" id="btnToggleShape" onclick="toggleSelectedShape()">Forma</button>
+      <button class="btn btn-outline btn-sm" id="btnWider" onclick="resizeSelected(30, 0)">+ Largh.</button>
+      <button class="btn btn-outline btn-sm" id="btnNarrower" onclick="resizeSelected(-30, 0)">- Largh.</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSelectedElement()">Elimina</button>
+    </div>
+  </div>
+
+  <!-- FLOOR PLAN CANVAS -->
+  <div class="floor-wrapper" id="floorWrapper">
+    <div class="floor-canvas" id="floorCanvas"></div>
+    <div class="empty-floor-hint" id="emptyFloorHint" style="display:none;">
+      <h3 style="margin:0 0 8px 0; color:var(--primary-hover);">La piantina sala è vuota</h3>
+      <p style="margin:0 0 16px 0; color:var(--text-muted); font-size:0.95rem;">
+        Attiva <strong>Modifica Piantina</strong> in alto per inserire i tavoli (da 1 a 25 e bis), assegnare i camerieri fissi e disporre bar, caffetteria e pareti.
+      </p>
+      <button class="btn btn-primary" onclick="toggleEditMode()">✏️ Inizia a Disegnare la Sala</button>
+    </div>
+  </div>
+
+  <!-- ZOOM CONTROLS -->
+  <div class="zoom-controls">
+    <button class="btn btn-secondary btn-sm" onclick="changeZoom(-0.15)">−</button>
+    <span class="zoom-label" id="zoomLabel">100%</span>
+    <button class="btn btn-secondary btn-sm" onclick="changeZoom(0.15)">+</button>
+    <button class="btn btn-outline btn-sm" onclick="setZoom(1)">100%</button>
+    <button class="btn btn-primary btn-sm" onclick="fitFloorToScreen()">Vedi Tutto</button>
+  </div>
+
+  <!-- MODAL 1: COMANDA TAVOLO -->
+  <div class="overlay fullscreen" id="orderModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="orderModalTitle">Tavolo 1</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="btnMoveTable" onclick="openMoveMergeModal()">⇄ Sposta / Unisci</button>
+          <button class="btn btn-warning btn-sm" id="btnMarkBill" onclick="toggleBillStatus()">🧾 Segna Conto / Sparecchio</button>
+          <button class="btn btn-danger btn-sm" onclick="closeOrderModal()">✕ Chiudi</button>
+        </div>
+      </div>
+
+      <div class="order-layout">
+        <!-- LEFT: MENU -->
+        <div class="menu-pane">
+          <input type="text" id="menuSearchInput" placeholder="🔍 Cerca piatto o bevanda..." oninput="renderOrderMenu()" />
+          <div class="cat-pills" id="orderCatPills"></div>
+          <div class="products-grid" id="orderProductsGrid"></div>
+        </div>
+
+        <!-- RIGHT: CART -->
+        <div class="cart-pane">
+          <div class="cart-meta-bar">
+            <div style="display:flex; align-items:center; gap:6px;" id="coversControlGroup">
+              <strong>Coperti:</strong>
+              <button class="qty-btn" onclick="changeCovers(-1)">−</button>
+              <span id="orderCoversVal" style="font-weight:900; font-size:1.1rem; min-width:24px; text-align:center;">2</span>
+              <button class="qty-btn" onclick="changeCovers(1)">+</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <strong>Cameriere:</strong>
+              <select id="orderWaiterSelect" onchange="changeOrderWaiter(this.value)"></select>
+            </div>
+          </div>
+
+          <div class="cart-items-list" id="cartItemsList"></div>
+
+          <div class="cart-footer">
+            <div style="display:flex; justify-content:space-between; font-size:0.88rem; color:var(--text-muted);" id="coversCostSummary">
+              <span>Coperto (2 x € 1,50):</span>
+              <span>€ 3,00</span>
+            </div>
+            <div class="total-row">
+              <span>TOTALE TAVOLO</span>
+              <span id="orderTotalDisplay">€ 0,00</span>
+            </div>
+            <div class="cart-actions-grid">
+              <button class="btn btn-secondary" onclick="sendUnsentItems()">✅ Conferma / Invia Comanda</button>
+              <button class="btn btn-outline" onclick="printKitchenTicket()">🍳 Stampa Cucina / Bar</button>
+              <button class="btn btn-success" style="grid-column: span 2; font-size:1.05rem;" onclick="openPaymentModal('full')">💶 Vai al Pagamento</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: NOTE & MARCIA ARTICOLO -->
+  <div class="overlay" id="itemNoteModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 id="itemNoteTitle">Dettagli Piatto</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('itemNoteModal')">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:6px;">Ordine di uscita (Marcia):</label>
+          <select id="itemCourseSelect" style="width:100%;">
+            <option value="Marcia 1 (Subito)">Marcia 1 (Subito)</option>
+            <option value="Marcia 2">Marcia 2</option>
+            <option value="Marcia 3">Marcia 3</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:6px;">Note rapide:</label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="appendQuickNote('Ben cotto')">Ben cotto</button>
+            <button class="btn btn-outline btn-sm" onclick="appendQuickNote('Al sangue')">Al sangue</button>
+            <button class="btn btn-outline btn-sm" onclick="appendQuickNote('Senza glutine')">Senza glutine</button>
+            <button class="btn btn-outline btn-sm" onclick="appendQuickNote('No lattosio')">No lattosio</button>
+            <button class="btn btn-outline btn-sm" onclick="appendQuickNote('Diviso in 2')">Diviso in 2</button>
+          </div>
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:6px;">Nota libera:</label>
+          <input type="text" id="itemNoteInput" style="width:100%;" placeholder="Es. poca cipolla, ghiaccio a parte..." />
+        </div>
+        <div>
+          <label style="font-weight:700; display:block; margin-bottom:6px;">Variante prezzo (+/- €):</label>
+          <input type="number" step="0.50" id="itemDeltaInput" style="width:100%;" value="0" />
+        </div>
+        <button class="btn btn-primary" onclick="saveItemNote()">Salva Modifiche</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PAGAMENTO AVANZATO -->
+  <div class="overlay" id="paymentModal">
+    <div class="modal-box" style="max-width:720px;">
+      <div class="modal-header">
+        <h2 id="paymentModalTitle">Pagamento Tavolo</h2>
+        <button class="btn btn-outline btn-sm" onclick="closePaymentModal()">✕ Torna al Tavolo</button>
+      </div>
+      <div class="modal-body">
+        <div class="pay-tabs">
+          <button class="pay-tab active" id="tabPayFull" onclick="switchPaymentMode('full')">Pagamento Unico</button>
+          <button class="pay-tab" id="tabPayRomana" onclick="switchPaymentMode('romana')">Alla Romana</button>
+          <button class="pay-tab" id="tabPaySplit" onclick="switchPaymentMode('split')">Uno alla Volta</button>
+        </div>
+
+        <!-- DISCOUNT BAR -->
+        <div style="background:#f8fbff; border:1px solid var(--primary-border); border-radius:12px; padding:10px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong>Sconto:</strong>
+            <button class="btn btn-outline btn-sm" onclick="applyDiscount('none')">Nessuno</button>
+            <button class="btn btn-outline btn-sm" onclick="applyDiscount('pct10')">-10%</button>
+            <button class="btn btn-outline btn-sm" onclick="applyDiscount('round')">Arrotonda €</button>
+            <input type="number" step="0.5" id="customDiscountEur" placeholder="€ fisso" style="width:90px;" onchange="applyDiscount('custom')" />
+          </div>
+          <div style="font-weight:800; color:var(--primary-hover);">
+            Residuo da incassare: <span id="payResidualDisplay">€ 0,00</span>
+          </div>
+        </div>
+
+        <!-- MODE A: FULL -->
+        <div id="payModeFull">
+          <div style="text-align:center; padding:16px; background:#f0f9ff; border-radius:14px; margin-bottom:12px;">
+            <div style="font-size:0.9rem; font-weight:700; color:var(--text-muted);">TOTALE DA INCASSARE</div>
+            <div style="font-size:2.2rem; font-weight:900; color:var(--primary-hover);" id="payFullAmount">€ 0,00</div>
+          </div>
+        </div>
+
+        <!-- MODE B: ALLA ROMANA -->
+        <div id="payModeRomana" style="display:none;">
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#f0f9ff; padding:12px; border-radius:14px; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-weight:800;">Numero persone che dividono:</div>
+              <div style="font-size:0.84rem; color:var(--text-muted);" id="romanaProgressText">Quote pagate: 0</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="qty-btn" onclick="changeRomanaPeople(-1)">−</button>
+              <span id="romanaPeopleCount" style="font-size:1.3rem; font-weight:900; min-width:30px; text-align:center;">2</span>
+              <button class="qty-btn" onclick="changeRomanaPeople(1)">+</button>
+            </div>
+          </div>
+          <div style="text-align:center; padding:14px; background:#ecfdf5; border:2px solid #6ee7b7; border-radius:14px; margin-bottom:12px;">
+            <div style="font-size:0.88rem; font-weight:700; color:#065f46;">QUOTA SINGOLA PERSONA</div>
+            <div style="font-size:2rem; font-weight:900; color:#047857;" id="romanaQuotaAmount">€ 0,00</div>
+          </div>
+        </div>
+
+        <!-- MODE C: SPLIT SINGLE ITEMS -->
+        <div id="payModeSplit" style="display:none;">
+          <p style="margin:0 0 8px 0; font-size:0.88rem; font-weight:700; color:var(--text-muted);">
+            Seleziona gli articoli da incassare per questo commensale:
+          </p>
+          <div id="splitItemsContainer" style="max-height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+          <div style="text-align:center; padding:12px; background:#f0f9ff; border-radius:12px; margin-bottom:12px;">
+            <strong>Totale Selezionato: </strong>
+            <span id="splitSelectedTotal" style="font-size:1.4rem; font-weight:900; color:var(--primary-hover);">€ 0,00</span>
+          </div>
+        </div>
+
+        <!-- PAYMENT METHOD (NO CASH CHANGE CALCULATOR) -->
+        <div>
+          <label style="font-weight:800; display:block;">Metodo di Pagamento:</label>
+          <div class="method-pills">
+            <button class="method-pill active" id="methodContanti" onclick="selectPayMethod('Contanti')">💵 Contanti</button>
+            <button class="method-pill" id="methodCarta" onclick="selectPayMethod('Carta / POS')">💳 Carta / POS</button>
+            <button class="method-pill" id="methodSatispay" onclick="selectPayMethod('Satispay')">📱 Satispay</button>
+          </div>
+        </div>
+
+        <button class="btn btn-success" style="width:100%; font-size:1.1rem; min-height:54px; margin-top:8px;" onclick="confirmPayment()">
+          ✅ Conferma Incassa Scontrino
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ANTEPRIMA SCONTRINO -->
+  <div class="overlay" id="receiptModal">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>🧾 Scontrino Emesso</h2>
+        <button class="btn btn-outline btn-sm" onclick="finishReceiptFlow()">✕ Chiudi</button>
+      </div>
+      <div class="modal-body" style="background:#f1f5f9;">
+        <div class="receipt-paper" id="receiptPreviewContent"></div>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="printCurrentReceipt()">🖨️ Stampa Scontrino</button>
+          <button class="btn btn-secondary" style="flex:1;" onclick="finishReceiptFlow()">Continua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: GESTIONE MENU & COPERTO (FULLSCREEN) -->
+  <div class="overlay fullscreen" id="menuManagerModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📋 Gestione Catalogo Menù &amp; Coperto</h2>
+        <button class="btn btn-danger btn-sm" onclick="closeModal('menuManagerModal')">✕ Torna alla Sala</button>
+      </div>
+      <div class="modal-body">
+        <!-- COVER CHARGE & ADD ITEM -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+          <div style="background:#f0f9ff; border:2px solid var(--primary-border); border-radius:16px; padding:16px;">
+            <h3 style="margin:0 0 10px 0; color:var(--primary-hover);">🍽️ Costo Coperto a Persona</h3>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <input type="number" step="0.10" id="coverChargeInput" style="font-size:1.1rem; font-weight:800; width:130px;" />
+              <button class="btn btn-primary" onclick="saveCoverCharge()">Salva Coperto</button>
+            </div>
+          </div>
+
+          <div style="background:#f0f9ff; border:2px solid var(--primary-border); border-radius:16px; padding:16px;">
+            <h3 style="margin:0 0 10px 0; color:var(--primary-hover);">➕ Aggiungi Nuovo Piatto / Bevanda</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <select id="newMenuCat"></select>
+              <input type="text" id="newMenuName" placeholder="Nome piatto..." style="flex:1; min-width:150px;" />
+              <input type="number" step="0.50" id="newMenuPrice" placeholder="Prezzo €" style="width:105px;" />
+              <select id="newMenuDept">
+                <option value="Cucina">Cucina</option>
+                <option value="Bar">Bar</option>
+              </select>
+              <button class="btn btn-success" onclick="addMenuItem()">Aggiungi</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <input type="text" id="managerSearchInput" placeholder="🔍 Filtra piatti nel catalogo..." style="width:100%; max-width:420px;" oninput="renderMenuManagerGrid()" />
+        </div>
+
+        <div class="menu-manager-grid" id="menuManagerGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: GESTIONE CAMERIERI -->
+  <div class="overlay" id="waitersModal">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <h2>🧑‍🍳 Gestione Camerieri di Turno</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('waitersModal')">✕ Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <input type="text" id="newWaiterNameInput" placeholder="Nome cameriere (es. Marco, Giulia)..." style="flex:1;" />
+          <button class="btn btn-primary" onclick="addWaiter()">+ Aggiungi</button>
+        </div>
+        <div id="waitersListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: SPOSTA / UNISCI TAVOLI -->
+  <div class="overlay" id="moveMergeModal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h2>⇄ Sposta o Unisci Tavolo</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('moveMergeModal')">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">
+          Seleziona il tavolo di destinazione sulla piantina. Se è occupato, le comande verranno unite.
+        </p>
+        <select id="targetTableSelect" style="width:100%;"></select>
+        <button class="btn btn-primary" onclick="executeMoveOrMerge()">Conferma Trasferimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: CHIUSURA CASSA / REPORT -->
+  <div class="overlay" id="dashboardModal">
+    <div class="modal-box" style="max-width:860px;">
+      <div class="modal-header">
+        <h2>📊 Report Incassi &amp; Chiusura Cassa</h2>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('dashboardModal')">✕ Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <div class="stats-grid" id="dashboardStatsGrid"></div>
+
+        <h3 style="margin:10px 0 8px 0; color:var(--primary-hover);">🏆 Classifica Piatti Più Venduti</h3>
+        <div id="topDishesList" style="background:#f8fbff; border:1px solid var(--primary-border); border-radius:12px; padding:12px; margin-bottom:16px;"></div>
+
+        <h3 style="margin:10px 0 8px 0; color:var(--primary-hover);">🧾 Ultime Transazioni</h3>
+        <div id="recentSalesList" style="max-height:200px; overflow-y:auto; background:#f8fbff; border:1px solid var(--primary-border); border-radius:12px; padding:12px; margin-bottom:16px;"></div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="exportCSV()">📥 Esporta CSV</button>
+            <button class="btn btn-secondary" onclick="exportJSON()">📥 Backup JSON</button>
+          </div>
+          <button class="btn btn-danger" onclick="resetDayPrompt()">🗑️ Azzera Incassi Giornata</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN IFRAME FOR THERMAL PRINT -->
+  <iframe id="printFrame" style="display:none;"></iframe>
+  <div class="toast" id="toast"></div>
+
+  <!-- FIREBASE SDK & APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBYa_8LjX5lbbXnacpR7rn5UKIKNzq85XY",
+      authDomain: "festa-patronale.firebaseapp.com",
+      databaseURL: "https://festa-patronale-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "festa-patronale",
+      storageBucket: "festa-patronale.firebasestorage.app",
+      messagingSenderId: "639019851543",
+      appId: "1:639019851543:web:ee687b08112741f791a152",
+      measurementId: "G-6MS2JEMR45"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const stateRef = ref(db, "proloco_mappano_pos_state");
+
+    const CATEGORIES = [
+      "Antipasti",
+      "Primi",
+      "Secondi",
+      "Contorni",
+      "Dolci",
+      "Bevande/Vini",
+      "Caffetteria/Amari"
+    ];
+
+    const DEFAULT_MENU = [
+      { id: "m1", cat: "Antipasti", name: "Tagliere Proloco Misto", price: 10.0, dept: "Cucina" },
+      { id: "m2", cat: "Antipasti", name: "Tomini al Verde e Rosso", price: 6.5, dept: "Cucina" },
+      { id: "m3", cat: "Antipasti", name: "Acciughe al Verde", price: 7.5, dept: "Cucina" },
+      { id: "m4", cat: "Antipasti", name: "Insalata Russa della Casa", price: 5.5, dept: "Cucina" },
+      { id: "m5", cat: "Antipasti", name: "Bruschette Pomodoro e Basilico", price: 5.0, dept: "Cucina" },
+      { id: "m6", cat: "Antipasti", name: "Vitello Tonnato", price: 9.0, dept: "Cucina" },
+
+      { id: "m7", cat: "Primi", name: "Agnolotti al Sugo d'Arrosto", price: 10.0, dept: "Cucina" },
+      { id: "m8", cat: "Primi", name: "Agnolotti Burro e Salvia", price: 9.5, dept: "Cucina" },
+      { id: "m9", cat: "Primi", name: "Gnocchi al Castelmagno", price: 10.5, dept: "Cucina" },
+      { id: "m10", cat: "Primi", name: "Risotto salsiccia e Barbera", price: 10.0, dept: "Cucina" },
+      { id: "m11", cat: "Primi", name: "Lasagne al Ragù", price: 9.5, dept: "Cucina" },
+      { id: "m12", cat: "Primi", name: "Pasta al Pomodoro (Bimbi)", price: 6.5, dept: "Cucina" },
+
+      { id: "m13", cat: "Secondi", name: "Grigliata Mista Proloco", price: 14.0, dept: "Cucina" },
+      { id: "m14", cat: "Secondi", name: "Salsiccia alla Piastra", price: 9.5, dept: "Cucina" },
+      { id: "m15", cat: "Secondi", name: "Costine di Maiale BBQ", price: 11.5, dept: "Cucina" },
+      { id: "m16", cat: "Secondi", name: "Hamburger di Fassona 200g", price: 11.0, dept: "Cucina" },
+      { id: "m17", cat: "Secondi", name: "Arrosto di Vitello", price: 11.0, dept: "Cucina" },
+      { id: "m18", cat: "Secondi", name: "Toma alla Piastra", price: 8.5, dept: "Cucina" },
+
+      { id: "m19", cat: "Contorni", name: "Patatine Fritte", price: 4.0, dept: "Cucina" },
+      { id: "m20", cat: "Contorni", name: "Patate al Forno", price: 4.5, dept: "Cucina" },
+      { id: "m21", cat: "Contorni", name: "Insalata Mista", price: 3.5, dept: "Cucina" },
+      { id: "m22", cat: "Contorni", name: "Verdure Grigliate", price: 4.5, dept: "Cucina" },
+      { id: "m23", cat: "Contorni", name: "Fagioli con Cipolla", price: 4.0, dept: "Cucina" },
+      { id: "m24", cat: "Contorni", name: "Polenta Concetta", price: 5.0, dept: "Cucina" },
+
+      { id: "m25", cat: "Dolci", name: "Bunet Piemontese", price: 4.5, dept: "Cucina" },
+      { id: "m26", cat: "Dolci", name: "Panna Cotta ai Frutti di Bosco", price: 4.5, dept: "Cucina" },
+      { id: "m27", cat: "Dolci", name: "Tiramisù Artigianale", price: 5.0, dept: "Cucina" },
+      { id: "m28", cat: "Dolci", name: "Torta di Nocciole e Zabaione", price: 5.0, dept: "Cucina" },
+      { id: "m29", cat: "Dolci", name: "Crepes alla Nutella", price: 4.0, dept: "Bar" },
+      { id: "m30", cat: "Dolci", name: "Macedonia Fresca", price: 4.0, dept: "Cucina" },
+
+      { id: "m31", cat: "Bevande/Vini", name: "Acqua Naturale 0.5L", price: 1.5, dept: "Bar" },
+      { id: "m32", cat: "Bevande/Vini", name: "Acqua Frizzante 0.5L", price: 1.5, dept: "Bar" },
+      { id: "m33", cat: "Bevande/Vini", name: "Coca-Cola / Fanta 33cl", price: 3.0, dept: "Bar" },
+      { id: "m34", cat: "Bevande/Vini", name: "Birra alla Spina Media 0.4L", price: 4.5, dept: "Bar" },
+      { id: "m35", cat: "Bevande/Vini", name: "Calice Barbera d'Asti", price: 3.5, dept: "Bar" },
+      { id: "m36", cat: "Bevande/Vini", name: "Bottiglia Barbera 0.75L", price: 12.0, dept: "Bar" },
+      { id: "m37", cat: "Bevande/Vini", name: "Calice Arneis / Bianco", price: 3.5, dept: "Bar" },
+      { id: "m38", cat: "Bevande/Vini", name: "Spritz Aperol / Campari", price: 5.0, dept: "Bar" },
+
+      { id: "m39", cat: "Caffetteria/Amari", name: "Caffè Espresso", price: 1.2, dept: "Bar" },
+      { id: "m40", cat: "Caffetteria/Amari", name: "Caffè Macchiato / Deca", price: 1.3, dept: "Bar" },
+      { id: "m41", cat: "Caffetteria/Amari", name: "Caffè Corretto", price: 2.0, dept: "Bar" },
+      { id: "m42", cat: "Caffetteria/Amari", name: "Amaro del Capo / Montenegro", price: 3.5, dept: "Bar" },
+      { id: "m43", cat: "Caffetteria/Amari", name: "Grappa Bianca / Barricata", price: 3.5, dept: "Bar" },
+      { id: "m44", cat: "Caffetteria/Amari", name: "Limoncello / Genepy", price: 3.5, dept: "Bar" }
+    ];
+
+    const LOCAL_KEY = "proloco_mappano_pos_v2";
+
+    let appState = {
+      coverCharge: 1.5,
+      waiters: [
+        { id: "w1", name: "Marco", active: true },
+        { id: "w2", name: "Giulia", active: true },
+        { id: "w3", name: "Luca", active: true }
+      ],
+      menu: DEFAULT_MENU,
+      tables: [], // Starts completely empty as requested
+      decors: [],
+      orders: {},
+      sales: []
+    };
+
+    // UI transient state
+    let isEditMode = false;
+    let selectedElement = null; // { type: 'table'|'decor', id: string }
+    let currentZoom = 1;
+    let activeTableId = null;
+    let activeCategory = "Tutti";
+    let editingItemIndex = null;
+    let currentPayMode = "full";
+    let currentPayMethod = "Contanti";
+    let currentDiscount = { type: "none", value: 0 };
+    let romanaPeople = 2;
+    let splitSelectedIds = new Set();
+    let lastReceiptData = null;
+    let returnToPaymentAfterReceipt = false;
+    let btCharacteristic = null;
+    let isApplyingRemote = false;
+
+    // Load local cache first
+    try {
+      const cached = localStorage.getItem(LOCAL_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        appState = { ...appState, ...parsed };
+      }
+    } catch (e) {
+      console.warn("Errore lettura cache locale", e);
+    }
+
+    function saveState() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+      if (!isApplyingRemote) {
+        set(stateRef, appState)
+          .then(() => setCloudStatus(true))
+          .catch(() => setCloudStatus(false));
+      }
+    }
+
+    function setCloudStatus(online) {
+      const dot = document.getElementById("cloudDot");
+      const txt = document.getElementById("cloudText");
+      if (online) {
+        dot.className = "cloud-dot online";
+        txt.textContent = "Cloud Live";
+      } else {
+        dot.className = "cloud-dot offline";
+        txt.textContent = "Offline (Locale)";
+      }
+    }
+
+    // Listen to Firebase Realtime Database updates
+    onValue(
+      stateRef,
+      (snapshot) => {
+        setCloudStatus(true);
+        const val = snapshot.val();
+        if (val) {
+          isApplyingRemote = true;
+          appState = {
+            coverCharge: val.coverCharge ?? 1.5,
+            waiters: Array.isArray(val.waiters) ? val.waiters : appState.waiters,
+            menu: Array.isArray(val.menu) ? val.menu : appState.menu,
+            tables: Array.isArray(val.tables) ? val.tables : [],
+            decors: Array.isArray(val.decors) ? val.decors : [],
+            orders: val.orders || {},
+            sales: Array.isArray(val.sales) ? val.sales : []
+          };
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+          renderFloor();
+          populateEditSelects();
+          if (activeTableId && document.getElementById("orderModal").classList.contains("open")) {
+            renderOrderCart();
+          }
+          isApplyingRemote = false;
+        } else {
+          // Initialize DB if empty
+          saveState();
+        }
+      },
+      () => {
+        setCloudStatus(false);
+      }
+    );
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function formatEur(num) {
+      return "€ " + Number(num || 0).toFixed(2).replace(".", ",");
+    }
+
+    // Generate all 50 possible table IDs
+    function getAllTableNumbers() {
+      const list = [];
+      for (let i = 1; i <= 25; i++) {
+        list.push(String(i));
+        list.push(`${i} bis`);
+      }
+      return list;
+    }
+
+    function populateEditSelects() {
+      const tableSel = document.getElementById("newTableIdSelect");
+      const used = new Set(appState.tables.map((t) => t.id));
+      const available = getAllTableNumbers().filter((n) => !used.has(n));
+      tableSel.innerHTML = available.length
+        ? available.map((n) => `<option value="${n}">Tavolo ${n}</option>`).join("")
+        : `<option value="">Tutti i 50 tavoli inseriti</option>`;
+
+      const activeWaiters = appState.waiters.filter((w) => w.active);
+      const waiterOptions = activeWaiters.length
+        ? activeWaiters.map((w) => `<option value="${w.name}">${w.name}</option>`).join("")
+        : `<option value="Nessuno">Nessun cameriere</option>`;
+
+      document.getElementById("newTableWaiterSelect").innerHTML = waiterOptions;
+      document.getElementById("inspectorWaiter").innerHTML = waiterOptions;
+    }
+
+    // FLOOR PLAN RENDERING & INTERACTION
+    function renderFloor() {
+      const canvas = document.getElementById("floorCanvas");
+      const hint = document.getElementById("emptyFloorHint");
+      canvas.innerHTML = "";
+
+      if (appState.tables.length === 0 && appState.decors.length === 0) {
+        hint.style.display = "block";
+      } else {
+        hint.style.display = "none";
+      }
+
+      // Render Decors
+      appState.decors.forEach((d) => {
+        const el = document.createElement("div");
+        el.className = "decor-node" + (d.isWall ? " wall" : "");
+        if (selectedElement && selectedElement.type === "decor" && selectedElement.id === d.id) {
+          el.classList.add("selected-edit");
+        }
+        el.style.left = d.x + "px";
+        el.style.top = d.y + "px";
+        el.style.width = d.w + "px";
+        el.style.height = d.h + "px";
+        el.style.transform = `rotate(${d.rotation || 0}deg)`;
+        el.textContent = d.label;
+
+        setupDraggable(el, "decor", d.id);
+        canvas.appendChild(el);
+      });
+
+      // Render Tables
+      let activeCount = 0;
+      appState.tables.forEach((t) => {
+        const order = appState.orders[t.id];
+        if (order) activeCount++;
+
+        const el = document.createElement("div");
+        el.className = "table-node";
+        if (t.shape === "round") el.classList.add("round");
+        if (order) {
+          el.classList.add(order.status === "bill" ? "bill" : "occupied");
+        }
+        if (selectedElement && selectedElement.type === "table" && selectedElement.id === t.id) {
+          el.classList.add("selected-edit");
+        }
+
+        el.style.left = t.x + "px";
+        el.style.top = t.y + "px";
+        el.style.transform = `rotate(${t.rotation || 0}deg)`;
+
+        let metaHtml = `<div class="table-meta">Libero</div>`;
+        let totalHtml = "";
+        if (order) {
+          const mins = Math.max(1, Math.floor((Date.now() - order.openedAt) / 60000));
+          const tot = calcOrderResidual(order);
+          metaHtml = `<div class="table-meta">👥 ${order.covers} • ${mins}m</div>`;
+          totalHtml = `<div class="table-total">${formatEur(tot)}</div>`;
+        }
+
+        const waiterDisplay = (order && order.waiter) ? order.waiter : (t.waiter || "—");
+
+        el.innerHTML = `
+          <div class="table-inner" style="transform: rotate(${-(t.rotation || 0)}deg);">
+            <div class="table-num">T. ${t.id}</div>
+            ${metaHtml}
+            ${totalHtml}
+          </div>
+          <div class="table-waiter-tag" style="transform: translateX(-50%) rotate(${-(t.rotation || 0)}deg);">
+            🧑‍🍳 ${waiterDisplay}
+          </div>
+        `;
+
+        setupDraggable(el, "table", t.id);
+        canvas.appendChild(el);
+      });
+
+      document.getElementById("liveSummaryBar").innerHTML = `
+        <span>Tavoli in sala: <strong>${appState.tables.length}</strong></span>
+        <span>•</span>
+        <span>Tavoli attivi: <strong>${activeCount}</strong></span>
+      `;
+    }
+
+    function setupDraggable(el, type, id) {
+      let startX = 0, startY = 0, origX = 0, origY = 0, moved = false;
+
+      const onPointerDown = (e) => {
+        if (!isEditMode) {
+          if (type === "table") openTableOrder(id);
+          return;
+        }
+        e.stopPropagation();
+        selectElement(type, id);
+        const item = type === "table"
+          ? appState.tables.find((x) => x.id === id)
+          : appState.decors.find((x) => x.id === id);
+        if (!item) return;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = item.x;
+        origY = item.y;
+        moved = false;
+        el.setPointerCapture(e.pointerId);
+
+        const onPointerMove = (ev) => {
+          const dx = (ev.clientX - startX) / currentZoom;
+          const dy = (ev.clientY - startY) / currentZoom;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+          item.x = Math.max(0, Math.min(2300, Math.round((origX + dx) / 10) * 10));
+          item.y = Math.max(0, Math.min(1500, Math.round((origY + dy) / 10) * 10));
+          el.style.left = item.x + "px";
+          el.style.top = item.y + "px";
+        };
+
+        const onPointerUp = (ev) => {
+          el.releasePointerCapture(ev.pointerId);
+          el.removeEventListener("pointermove", onPointerMove);
+          el.removeEventListener("pointerup", onPointerUp);
+          if (moved) saveState();
+        };
+
+        el.addEventListener("pointermove", onPointerMove);
+        el.addEventListener("pointerup", onPointerUp);
+      };
+
+      el.addEventListener("pointerdown", onPointerDown);
+    }
+
+    window.toggleEditMode = () => {
+      isEditMode = !isEditMode;
+      const btn = document.getElementById("btnToggleEdit");
+      const toolbar = document.getElementById("editToolbar");
+      btn.classList.toggle("active", isEditMode);
+      btn.textContent = isEditMode ? "✅ Fine Modifica" : "✏️ Modifica Piantina";
+      toolbar.classList.toggle("visible", isEditMode);
+      if (!isEditMode) {
+        selectedElement = null;
+        document.getElementById("selectedInspector").style.display = "none";
+      } else {
+        populateEditSelects();
+      }
+      renderFloor();
+    };
+
+    function selectElement(type, id) {
+      selectedElement = { type, id };
+      const insp = document.getElementById("selectedInspector");
+      const waiterSel = document.getElementById("inspectorWaiter");
+      const shapeBtn = document.getElementById("btnToggleShape");
+      const widerBtn = document.getElementById("btnWider");
+      const narrowerBtn = document.getElementById("btnNarrower");
+
+      insp.style.display = "flex";
+      if (type === "table") {
+        const t = appState.tables.find((x) => x.id === id);
+        document.getElementById("inspectorTitle").textContent = `Tavolo ${id}:`;
+        waiterSel.style.display = "inline-block";
+        waiterSel.value = t.waiter || "";
+        shapeBtn.style.display = "inline-flex";
+        widerBtn.style.display = "none";
+        narrowerBtn.style.display = "none";
+      } else {
+        const d = appState.decors.find((x) => x.id === id);
+        document.getElementById("inspectorTitle").textContent = `${d.label}:`;
+        waiterSel.style.display = "none";
+        shapeBtn.style.display = "none";
+        widerBtn.style.display = "inline-flex";
+        narrowerBtn.style.display = "inline-flex";
+      }
+      renderFloor();
+    }
+
+    window.addTableToFloor = () => {
+      const id = document.getElementById("newTableIdSelect").value;
+      if (!id) return showToast("Tutti i 50 tavoli sono già stati aggiunti!");
+      const waiter = document.getElementById("newTableWaiterSelect").value;
+      const shape = document.getElementById("newTableShapeSelect").value;
+
+      const wrapper = document.getElementById("floorWrapper");
+      const x = Math.round((wrapper.scrollLeft + 180) / currentZoom / 10) * 10;
+      const y = Math.round((wrapper.scrollTop + 140) / currentZoom / 10) * 10;
+
+      appState.tables.push({ id, waiter, shape, x, y, rotation: 0 });
+      saveState();
+      populateEditSelects();
+      selectElement("table", id);
+      showToast(`Tavolo ${id} aggiunto (${waiter})`);
+    };
+
+    window.addDecor = (label, w, h, isWall) => {
+      const wrapper = document.getElementById("floorWrapper");
+      const x = Math.round((wrapper.scrollLeft + 220) / currentZoom / 10) * 10;
+      const y = Math.round((wrapper.scrollTop + 180) / currentZoom / 10) * 10;
+      const id = "dec_" + Date.now();
+      appState.decors.push({ id, label, w, h, isWall, x, y, rotation: 0 });
+      saveState();
+      selectElement("decor", id);
+    };
+
+    window.rotateSelected = (deg, reset = false) => {
+      if (!selectedElement) return;
+      const item = selectedElement.type === "table"
+        ? appState.tables.find((x) => x.id === selectedElement.id)
+        : appState.decors.find((x) => x.id === selectedElement.id);
+      if (!item) return;
+      item.rotation = reset ? 0 : ((item.rotation || 0) + deg) % 360;
+      saveState();
+      renderFloor();
+    };
+
+    window.updateSelectedTableWaiter = (waiter) => {
+      if (!selectedElement || selectedElement.type !== "table") return;
+      const t = appState.tables.find((x) => x.id === selectedElement.id);
+      if (t) {
+        t.waiter = waiter;
+        if (appState.orders[t.id]) appState.orders[t.id].waiter = waiter;
+        saveState();
+        renderFloor();
+        showToast(`Cameriere Tavolo ${t.id}: ${waiter}`);
+      }
+    };
+
+    window.toggleSelectedShape = () => {
+      if (!selectedElement || selectedElement.type !== "table") return;
+      const t = appState.tables.find((x) => x.id === selectedElement.id);
+      if (t) {
+        t.shape = t.shape === "round" ? "square" : "round";
+        saveState();
+        renderFloor();
+      }
+    };
+
+    window.resizeSelected = (dw, dh) => {
+      if (!selectedElement || selectedElement.type !== "decor") return;
+      const d = appState.decors.find((x) => x.id === selectedElement.id);
+      if (d) {
+        d.w = Math.max(40, d.w + dw);
+        d.h = Math.max(16, d.h + dh);
+        saveState();
+        renderFloor();
+      }
+    };
+
+    window.deleteSelectedElement = () => {
+      if (!selectedElement) return;
+      if (selectedElement.type === "table") {
+        if (appState.orders[selectedElement.id]) {
+          return showToast("Impossibile eliminare un tavolo con comanda attiva!");
+        }
+        appState.tables = appState.tables.filter((x) => x.id !== selectedElement.id);
+      } else {
+        appState.decors = appState.decors.filter((x) => x.id !== selectedElement.id);
+      }
+      selectedElement = null;
+      document.getElementById("selectedInspector").style.display = "none";
+      saveState();
+      populateEditSelects();
+      renderFloor();
+    };
+
+    // ZOOM CONTROLS
+    window.setZoom = (z) => {
+      currentZoom = Math.max(0.35, Math.min(1.5, Number(z.toFixed(2))));
+      document.getElementById("floorCanvas").style.transform = `scale(${currentZoom})`;
+      document.getElementById("zoomLabel").textContent = Math.round(currentZoom * 100) + "%";
+    };
+
+    window.changeZoom = (delta) => setZoom(currentZoom + delta);
+
+    window.fitFloorToScreen = () => {
+      const wrap = document.getElementById("floorWrapper");
+      const scaleX = (wrap.clientWidth - 20) / 2400;
+      const scaleY = (wrap.clientHeight - 20) / 1600;
+      setZoom(Math.min(scaleX, scaleY));
+    };
+
+    // ORDER MANAGEMENT
+    window.openTableOrder = (tableId) => {
+      activeTableId = tableId;
+      const tableObj = appState.tables.find((t) => t.id === tableId);
+      if (!appState.orders[tableId]) {
+        appState.orders[tableId] = {
+          tableId,
+          isCounter: false,
+          covers: 2,
+          waiter: tableObj ? tableObj.waiter : (appState.waiters[0]?.name || ""),
+          status: "occupied",
+          openedAt: Date.now(),
+          items: [],
+          paidRomanaCount: 0,
+          paidRomanaAmount: 0
+        };
+        saveState();
+        renderFloor();
+      }
+      openOrderUI();
+    };
+
+    window.openQuickCounter = () => {
+      activeTableId = "BANCO";
+      if (!appState.orders["BANCO"]) {
+        appState.orders["BANCO"] = {
+          tableId: "BANCO",
+          isCounter: true,
+          covers: 0,
+          waiter: appState.waiters[0]?.name || "Banco",
+          status: "occupied",
+          openedAt: Date.now(),
+          items: [],
+          paidRomanaCount: 0,
+          paidRomanaAmount: 0
+        };
+      }
+      openOrderUI();
+    };
+
+    function openOrderUI() {
+      const order = appState.orders[activeTableId];
+      document.getElementById("orderModalTitle").textContent = order.isCounter
+        ? "🛍️ Vendita Banco / Asporto"
+        : `🍽️ Tavolo ${activeTableId}`;
+
+      document.getElementById("coversControlGroup").style.display = order.isCounter ? "none" : "flex";
+      document.getElementById("btnMoveTable").style.display = order.isCounter ? "none" : "inline-flex";
+      document.getElementById("btnMarkBill").style.display = order.isCounter ? "none" : "inline-flex";
+
+      const waiterSel = document.getElementById("orderWaiterSelect");
+      waiterSel.innerHTML = appState.waiters
+        .map((w) => `<option value="${w.name}">${w.name}</option>`)
+        .join("");
+      waiterSel.value = order.waiter || "";
+
+      activeCategory = "Tutti";
+      document.getElementById("menuSearchInput").value = "";
+      renderOrderCategories();
+      renderOrderMenu();
+      renderOrderCart();
+      document.getElementById("orderModal").classList.add("open");
+    }
+
+    window.closeOrderModal = () => {
+      const order = appState.orders[activeTableId];
+      if (order && order.items.length === 0 && !order.paidRomanaAmount) {
+        delete appState.orders[activeTableId];
+        saveState();
+      }
+      activeTableId = null;
+      document.getElementById("orderModal").classList.remove("open");
+      renderFloor();
+    };
+
+    function renderOrderCategories() {
+      const cats = ["Tutti", ...CATEGORIES];
+      document.getElementById("orderCatPills").innerHTML = cats
+        .map(
+          (c) => `<button class="cat-pill ${c === activeCategory ? "active" : ""}" onclick="selectOrderCat('${c}')">${c}</button>`
+        )
+        .join("");
+    }
+
+    window.selectOrderCat = (cat) => {
+      activeCategory = cat;
+      renderOrderCategories();
+      renderOrderMenu();
+    };
+
+    window.renderOrderMenu = () => {
+      const q = document.getElementById("menuSearchInput").value.toLowerCase().trim();
+      const filtered = appState.menu.filter((m) => {
+        const matchCat = activeCategory === "Tutti" || m.cat === activeCategory;
+        const matchQ = !q || m.name.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById("orderProductsGrid").innerHTML = filtered
+        .map(
+          (m) => `
+          <div class="prod-card" onclick="addProductToCart('${m.id}')">
+            <div class="prod-name">${m.name}</div>
+            <div class="prod-price">${formatEur(m.price)}</div>
+          </div>
+        `
+        )
+        .join("");
+    };
+
+    window.addProductToCart = (menuId) => {
+      const prod = appState.menu.find((m) => m.id === menuId);
+      const order = appState.orders[activeTableId];
+      if (!prod || !order) return;
+
+      order.items.push({
+        uid: "it_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        menuId: prod.id,
+        name: prod.name,
+        price: prod.price,
+        dept: prod.dept || "Cucina",
+        qty: 1,
+        sent: false,
+        note: "",
+        course: "Marcia 1 (Subito)",
+        delta: 0
+      });
+
+      saveState();
+      renderOrderCart();
+      renderFloor();
+    };
+
+    function calcOrderGrossTotal(order) {
+      if (!order) return 0;
+      const itemsSum = order.items.reduce((acc, it) => acc + (it.price + (it.delta || 0)) * it.qty, 0);
+      const coversSum = order.isCounter ? 0 : order.covers * appState.coverCharge;
+      return Math.max(0, itemsSum + coversSum);
+    }
+
+    function calcOrderResidual(order) {
+      const gross = calcOrderGrossTotal(order);
+      return Math.max(0, gross - (order.paidRomanaAmount || 0));
+    }
+
+    function renderOrderCart() {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+
+      document.getElementById("orderCoversVal").textContent = order.covers;
+      const coversTotal = order.isCounter ? 0 : order.covers * appState.coverCharge;
+      const coversRow = document.getElementById("coversCostSummary");
+      coversRow.style.display = order.isCounter ? "none" : "flex";
+      coversRow.innerHTML = `<span>Coperto (${order.covers} x ${formatEur(appState.coverCharge)}):</span><span>${formatEur(coversTotal)}</span>`;
+
+      const listEl = document.getElementById("cartItemsList");
+      const unsent = order.items.filter((i) => !i.sent);
+      const sent = order.items.filter((i) => i.sent);
+
+      let html = "";
+      if (unsent.length > 0) {
+        html += `<div class="cart-section-label">🆕 Nuove Aggiunte (Da Confermare)</div>`;
+        unsent.forEach((it) => {
+          const idx = order.items.indexOf(it);
+          html += renderCartRow(it, idx, true);
+        });
+      }
+
+      if (sent.length > 0) {
+        html += `<div class="cart-section-label">✅ Già Confermati / Inviati</div>`;
+        sent.forEach((it) => {
+          const idx = order.items.indexOf(it);
+          html += renderCartRow(it, idx, false);
+        });
+      }
+
+      if (order.items.length === 0) {
+        html = `<div style="text-align:center; color:var(--text-muted); padding:30px 10px;">Nessun piatto selezionato. Tocca i prodotti a sinistra per aggiungerli.</div>`;
+      }
+
+      listEl.innerHTML = html;
+      document.getElementById("orderTotalDisplay").textContent = formatEur(calcOrderResidual(order));
+    }
+
+    function renderCartRow(it, idx, isUnsent) {
+      const unitPrice = it.price + (it.delta || 0);
+      const subNotes = [
+        it.course !== "Marcia 1 (Subito)" ? it.course : "",
+        it.note ? `📝 ${it.note}` : "",
+        it.delta ? `(${it.delta > 0 ? "+" : ""}${formatEur(it.delta)})` : ""
+      ]
+        .filter(Boolean)
+        .join(" • ");
+
+      return `
+        <div class="cart-item ${isUnsent ? "unsent" : ""}">
+          <div class="cart-item-info" onclick="openItemNoteModal(${idx})">
+            <div class="cart-item-title">${it.name} — ${formatEur(unitPrice * it.qty)}</div>
+            <div class="cart-item-sub">${subNotes || "Tocca per note / marcia"}</div>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn" onclick="changeItemQty(${idx}, -1)">−</button>
+            <strong style="min-width:22px; text-align:center;">${it.qty}</strong>
+            <button class="qty-btn" onclick="changeItemQty(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.changeItemQty = (idx, delta) => {
+      const order = appState.orders[activeTableId];
+      if (!order || !order.items[idx]) return;
+      order.items[idx].qty += delta;
+      if (order.items[idx].qty <= 0) {
+        order.items.splice(idx, 1);
+      }
+      saveState();
+      renderOrderCart();
+      renderFloor();
+    };
+
+    window.changeCovers = (delta) => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      order.covers = Math.max(1, order.covers + delta);
+      saveState();
+      renderOrderCart();
+      renderFloor();
+    };
+
+    window.changeOrderWaiter = (w) => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      order.waiter = w;
+      saveState();
+      renderFloor();
+    };
+
+    window.toggleBillStatus = () => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      order.status = order.status === "bill" ? "occupied" : "bill";
+      saveState();
+      renderFloor();
+      showToast(order.status === "bill" ? "Tavolo segnato come Conto / Sparecchio" : "Tavolo rimesso Occupato");
+    };
+
+    window.sendUnsentItems = () => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      order.items.forEach((i) => (i.sent = true));
+      saveState();
+      renderOrderCart();
+      showToast("Comanda confermata!");
+    };
+
+    // ITEM NOTES MODAL
+    window.openItemNoteModal = (idx) => {
+      editingItemIndex = idx;
+      const it = appState.orders[activeTableId].items[idx];
+      document.getElementById("itemNoteTitle").textContent = it.name;
+      document.getElementById("itemCourseSelect").value = it.course || "Marcia 1 (Subito)";
+      document.getElementById("itemNoteInput").value = it.note || "";
+      document.getElementById("itemDeltaInput").value = it.delta || 0;
+      document.getElementById("itemNoteModal").classList.add("open");
+    };
+
+    window.appendQuickNote = (txt) => {
+      const inp = document.getElementById("itemNoteInput");
+      inp.value = inp.value ? `${inp.value}, ${txt}` : txt;
+    };
+
+    window.saveItemNote = () => {
+      const it = appState.orders[activeTableId].items[editingItemIndex];
+      if (it) {
+        it.course = document.getElementById("itemCourseSelect").value;
+        it.note = document.getElementById("itemNoteInput").value.trim();
+        it.delta = parseFloat(document.getElementById("itemDeltaInput").value) || 0;
+        saveState();
+        renderOrderCart();
+      }
+      closeModal("itemNoteModal");
+    };
+
+    // KITCHEN / BAR TICKET
+    window.printKitchenTicket = () => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      const unsent = order.items.filter((i) => !i.sent);
+      const list = unsent.length > 0 ? unsent : order.items;
+      if (list.length === 0) return showToast("Nessun articolo da stampare!");
+
+      const byDept = { Cucina: [], Bar: [] };
+      list.forEach((it) => {
+        const d = it.dept === "Bar" ? "Bar" : "Cucina";
+        byDept[d].push(it);
+      });
+
+      let html = `
+        <div style="font-family:monospace; width:280px; padding:10px;">
+          <h3 style="margin:0; text-align:center;">PROLOCO DI MAPPANO</h3>
+          <div style="text-align:center; font-size:12px;">COMANDA INTERNA REPARTI</div>
+          <hr/>
+          <div><strong>Tavolo:</strong> ${order.tableId} | <strong>Coperti:</strong> ${order.covers}</div>
+          <div><strong>Cameriere:</strong> ${order.waiter}</div>
+          <div><strong>Ora:</strong> ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</div>
+          <hr/>
+      `;
+
+      ["Cucina", "Bar"].forEach((dept) => {
+        if (byDept[dept].length > 0) {
+          html += `<h4 style="margin:8px 0 4px 0; background:#000; color:#fff; padding:2px 6px;">REPARTO ${dept.toUpperCase()}</h4>`;
+          byDept[dept].forEach((it) => {
+            html += `<div style="margin:4px 0; font-size:14px;"><strong>${it.qty}x ${it.name}</strong>`;
+            if (it.course) html += `<div style="font-size:11px;">[${it.course}]</div>`;
+            if (it.note) html += `<div style="font-size:12px;">NOTE: ${it.note}</div>`;
+            html += `</div>`;
+          });
+        }
+      });
+      html += `</div>`;
+
+      order.items.forEach((i) => (i.sent = true));
+      saveState();
+      renderOrderCart();
+      triggerThermalPrint(html);
+    };
+
+    // MOVE / MERGE TABLES
+    window.openMoveMergeModal = () => {
+      const sel = document.getElementById("targetTableSelect");
+      const others = appState.tables.filter((t) => t.id !== activeTableId);
+      if (others.length === 0) return showToast("Nessun altro tavolo presente in sala!");
+
+      sel.innerHTML = others
+        .map((t) => {
+          const occ = appState.orders[t.id] ? " (OCCUPATO - Unisci)" : " (Libero - Sposta)";
+          return `<option value="${t.id}">Tavolo ${t.id}${occ}</option>`;
+        })
+        .join("");
+      document.getElementById("moveMergeModal").classList.add("open");
+    };
+
+    window.executeMoveOrMerge = () => {
+      const targetId = document.getElementById("targetTableSelect").value;
+      const srcOrder = appState.orders[activeTableId];
+      if (!targetId || !srcOrder) return;
+
+      if (!appState.orders[targetId]) {
+        srcOrder.tableId = targetId;
+        appState.orders[targetId] = srcOrder;
+      } else {
+        const dst = appState.orders[targetId];
+        dst.covers += srcOrder.covers;
+        dst.items.push(...srcOrder.items);
+        dst.paidRomanaAmount = (dst.paidRomanaAmount || 0) + (srcOrder.paidRomanaAmount || 0);
+      }
+
+      delete appState.orders[activeTableId];
+      saveState();
+      closeModal("moveMergeModal");
+      activeTableId = targetId;
+      openOrderUI();
+      renderFloor();
+      showToast(`Trasferito su Tavolo ${targetId}`);
+    };
+
+    // PAYMENT SYSTEM (NO CASH CHANGE, STAY IN SPLIT MODE)
+    window.openPaymentModal = (mode = "full") => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      if (calcOrderResidual(order) <= 0 && order.items.length === 0) {
+        return showToast("Il conto è già a € 0,00!");
+      }
+
+      currentDiscount = { type: "none", value: 0 };
+      document.getElementById("customDiscountEur").value = "";
+      romanaPeople = Math.max(2, order.covers || 2);
+      splitSelectedIds.clear();
+
+      document.getElementById("paymentModalTitle").textContent = `Pagamento — Tavolo ${order.tableId}`;
+      switchPaymentMode(mode);
+      document.getElementById("paymentModal").classList.add("open");
+    };
+
+    window.closePaymentModal = () => {
+      document.getElementById("paymentModal").classList.remove("open");
+      if (activeTableId && appState.orders[activeTableId]) {
+        renderOrderCart();
+      }
+    };
+
+    window.switchPaymentMode = (mode) => {
+      currentPayMode = mode;
+      document.getElementById("tabPayFull").classList.toggle("active", mode === "full");
+      document.getElementById("tabPayRomana").classList.toggle("active", mode === "romana");
+      document.getElementById("tabPaySplit").classList.toggle("active", mode === "split");
+
+      document.getElementById("payModeFull").style.display = mode === "full" ? "block" : "none";
+      document.getElementById("payModeRomana").style.display = mode === "romana" ? "block" : "none";
+      document.getElementById("payModeSplit").style.display = mode === "split" ? "block" : "none";
+
+      updatePaymentCalculations();
+    };
+
+    window.applyDiscount = (type) => {
+      currentDiscount.type = type;
+      if (type === "custom") {
+        currentDiscount.value = parseFloat(document.getElementById("customDiscountEur").value) || 0;
+      }
+      updatePaymentCalculations();
+    };
+
+    function getDiscountedResidual() {
+      const order = appState.orders[activeTableId];
+      const base = calcOrderResidual(order);
+      if (currentDiscount.type === "pct10") return Math.max(0, base * 0.9);
+      if (currentDiscount.type === "round") return Math.floor(base);
+      if (currentDiscount.type === "custom") return Math.max(0, base - currentDiscount.value);
+      return base;
+    }
+
+    window.changeRomanaPeople = (d) => {
+      romanaPeople = Math.max(1, romanaPeople + d);
+      updatePaymentCalculations();
+    };
+
+    function updatePaymentCalculations() {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+      const residual = getDiscountedResidual();
+      document.getElementById("payResidualDisplay").textContent = formatEur(residual);
+      document.getElementById("payFullAmount").textContent = formatEur(residual);
+
+      // Romana
+      document.getElementById("romanaPeopleCount").textContent = romanaPeople;
+      document.getElementById("romanaProgressText").textContent = `Quote già pagate: ${order.paidRomanaCount || 0} (Incassato: ${formatEur(order.paidRomanaAmount || 0)})`;
+      const quota = romanaPeople > 0 ? residual / romanaPeople : residual;
+      document.getElementById("romanaQuotaAmount").textContent = formatEur(quota);
+
+      // Split items
+      if (currentPayMode === "split") {
+        renderSplitItemsList();
+      }
+    }
+
+    function renderSplitItemsList() {
+      const order = appState.orders[activeTableId];
+      const container = document.getElementById("splitItemsContainer");
+      let html = "";
+
+      if (!order.isCounter && order.covers > 0) {
+        const covKey = "COVER_ITEM";
+        const checked = splitSelectedIds.has(covKey);
+        const covTot = order.covers * appState.coverCharge;
+        html += `
+          <label style="display:flex; justify-content:space-between; align-items:center; padding:10px; border:1.5px solid var(--primary-border); border-radius:10px; background:#fff; cursor:pointer;">
+            <span><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSplitItem('${covKey}')"/> Coperto (${order.covers}x)</span>
+            <strong>${formatEur(covTot)}</strong>
+          </label>
+        `;
+      }
+
+      order.items.forEach((it) => {
+        const unit = it.price + (it.delta || 0);
+        for (let u = 0; u < it.qty; u++) {
+          const key = `${it.uid}__${u}`;
+          const checked = splitSelectedIds.has(key);
+          html += `
+            <label style="display:flex; justify-content:space-between; align-items:center; padding:10px; border:1.5px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;">
+              <span><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleSplitItem('${key}')"/> 1x ${it.name}</span>
+              <strong>${formatEur(unit)}</strong>
+            </label>
+          `;
+        }
+      });
+
+      container.innerHTML = html;
+      document.getElementById("splitSelectedTotal").textContent = formatEur(calcSplitSelectedAmount());
+    }
+
+    window.toggleSplitItem = (key) => {
+      if (splitSelectedIds.has(key)) splitSelectedIds.delete(key);
+      else splitSelectedIds.add(key);
+      document.getElementById("splitSelectedTotal").textContent = formatEur(calcSplitSelectedAmount());
+    };
+
+    function calcSplitSelectedAmount() {
+      const order = appState.orders[activeTableId];
+      let sum = 0;
+      if (splitSelectedIds.has("COVER_ITEM") && !order.isCounter) {
+        sum += order.covers * appState.coverCharge;
+      }
+      order.items.forEach((it) => {
+        const unit = it.price + (it.delta || 0);
+        for (let u = 0; u < it.qty; u++) {
+          if (splitSelectedIds.has(`${it.uid}__${u}`)) sum += unit;
+        }
+      });
+      return sum;
+    }
+
+    window.selectPayMethod = (m) => {
+      currentPayMethod = m;
+      document.getElementById("methodContanti").classList.toggle("active", m === "Contanti");
+      document.getElementById("methodCarta").classList.toggle("active", m === "Carta / POS");
+      document.getElementById("methodSatispay").classList.toggle("active", m === "Satispay");
+    };
+
+    window.confirmPayment = () => {
+      const order = appState.orders[activeTableId];
+      if (!order) return;
+
+      let amountToCharge = 0;
+      let receiptLines = [];
+      let tableFullyClosed = false;
+      returnToPaymentAfterReceipt = false;
+
+      if (currentPayMode === "full") {
+        amountToCharge = getDiscountedResidual();
+        if (!order.isCounter && order.covers > 0) {
+          receiptLines.push({ label: `${order.covers}x Coperto`, price: order.covers * appState.coverCharge });
+        }
+        order.items.forEach((it) => {
+          receiptLines.push({ label: `${it.qty}x ${it.name}`, price: (it.price + (it.delta || 0)) * it.qty });
+        });
+        tableFullyClosed = true;
+      } else if (currentPayMode === "romana") {
+        const residual = getDiscountedResidual();
+        amountToCharge = romanaPeople > 0 ? Number((residual / romanaPeople).toFixed(2)) : residual;
+        if (amountToCharge <= 0) return showToast("Importo non valido");
+
+        receiptLines.push({ label: `Quota Alla Romana (1/${romanaPeople})`, price: amountToCharge });
+        order.paidRomanaCount = (order.paidRomanaCount || 0) + 1;
+        order.paidRomanaAmount = Number(((order.paidRomanaAmount || 0) + amountToCharge).toFixed(2));
+        romanaPeople = Math.max(1, romanaPeople - 1);
+
+        if (calcOrderResidual(order) <= 0.05) {
+          tableFullyClosed = true;
+        } else {
+          returnToPaymentAfterReceipt = true;
+        }
+      } else if (currentPayMode === "split") {
+        amountToCharge = calcSplitSelectedAmount();
+        if (amountToCharge <= 0) return showToast("Seleziona almeno un articolo!");
+
+        if (splitSelectedIds.has("COVER_ITEM")) {
+          receiptLines.push({ label: `${order.covers}x Coperto`, price: order.covers * appState.coverCharge });
+          order.covers = 0;
+        }
+
+        const updatedItems = [];
+        order.items.forEach((it) => {
+          let paidUnits = 0;
+          for (let u = 0; u < it.qty; u++) {
+            if (splitSelectedIds.has(`${it.uid}__${u}`)) paidUnits++;
+          }
+          if (paidUnits > 0) {
+            receiptLines.push({ label: `${paidUnits}x ${it.name}`, price: (it.price + (it.delta || 0)) * paidUnits });
+          }
+          const rem = it.qty - paidUnits;
+          if (rem > 0) {
+            updatedItems.push({ ...it, qty: rem });
+          }
+        });
+        order.items = updatedItems;
+        splitSelectedIds.clear();
+
+        if (calcOrderResidual(order) <= 0.01 && order.items.length === 0) {
+          tableFullyClosed = true;
+        } else {
+          returnToPaymentAfterReceipt = true;
+        }
+      }
+
+      // Record Sale in History
+      const saleRecord = {
+        id: "S" + Date.now(),
+        timestamp: Date.now(),
+        tableId: order.tableId,
+        waiter: order.waiter,
+        method: currentPayMethod,
+        total: Number(amountToCharge.toFixed(2)),
+        covers: tableFullyClosed ? order.covers : 0,
+        items: receiptLines
+      };
+      appState.sales.push(saleRecord);
+
+      if (tableFullyClosed) {
+        delete appState.orders[activeTableId];
+      }
+
+      saveState();
+      renderFloor();
+      showReceiptPreview(saleRecord);
+    };
+
+    // RECEIPT PREVIEW (NO VAT, ONLY TOTAL IN EUR)
+    function showReceiptPreview(sale) {
+      lastReceiptData = sale;
+      const dt = new Date(sale.timestamp);
+      const dateStr = dt.toLocaleDateString("it-IT") + " " + dt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+      let itemsHtml = sale.items
+        .map((l) => `<div class="receipt-line"><span>${l.label}</span><span>${formatEur(l.price)}</span></div>`)
+        .join("");
+
+      const previewHtml = `
+        <div style="text-align:center; font-weight:900; font-size:1.1rem;">PROLOCO DI MAPPANO</div>
+        <div style="text-align:center; font-size:0.78rem; margin-top:2px;">Festa Patronale / Evento Sociale</div>
+        <div class="receipt-divider"></div>
+        <div style="font-size:0.8rem;">Data: ${dateStr}</div>
+        <div style="font-size:0.8rem;">Tavolo: <strong>${sale.tableId}</strong> | Op: ${sale.waiter}</div>
+        <div style="font-size:0.8rem;">Pagamento: ${sale.method}</div>
+        <div class="receipt-divider"></div>
+        ${itemsHtml}
+        <div class="receipt-divider"></div>
+        <div class="receipt-line" style="font-size:1.15rem; font-weight:900;">
+          <span>TOTALE SPESO</span>
+          <span>${formatEur(sale.total)}</span>
+        </div>
+        <div class="receipt-divider"></div>
+        <div style="text-align:center; font-size:0.78rem; margin-top:6px;">Grazie e buona festa!</div>
+      `;
+
+      document.getElementById("receiptPreviewContent").innerHTML = previewHtml;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    window.finishReceiptFlow = () => {
+      document.getElementById("receiptModal").classList.remove("open");
+
+      if (returnToPaymentAfterReceipt && activeTableId && appState.orders[activeTableId]) {
+        // Return directly to the active table in the exact split tab
+        updatePaymentCalculations();
+      } else {
+        document.getElementById("paymentModal").classList.remove("open");
+        document.getElementById("orderModal").classList.remove("open");
+        activeTableId = null;
+        renderFloor();
+      }
+    };
+
+    // BLUETOOTH ESC/POS + THERMAL PRINT
+    window.connectBluetoothPrinter = async () => {
+      if (!navigator.bluetooth) {
+        return showToast("Bluetooth diretto non supportato su questo browser: userò la stampa di sistema.");
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: ["000018f0-0000-1000-8000-00805f9b34fb", "49535343-fe7d-4ae5-8fa9-9fafd205e455"]
+        });
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          const writable = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse);
+          if (writable) {
+            btCharacteristic = writable;
+            break;
+          }
+        }
+        const btn = document.getElementById("btnBluetooth");
+        btn.classList.add("active");
+        btn.textContent = `🖨️ ${device.name || "BT Connessa"}`;
+        showToast("Stampante Bluetooth collegata!");
+      } catch (err) {
+        showToast("Connessione Bluetooth annullata.");
+      }
+    };
+
+    window.printCurrentReceipt = async () => {
+      if (!lastReceiptData) return;
+
+      // 1. Send via Bluetooth ESC/POS if paired
+      if (btCharacteristic) {
+        try {
+          const enc = new TextEncoder();
+          const dt = new Date(lastReceiptData.timestamp).toLocaleString("it-IT");
+          let txt = "\x1B\x40"; // Init
+          txt += "\x1B\x61\x01PROLOCO DI MAPPANO\n";
+          txt += "--------------------------------\n";
+          txt += `\x1B\x61\x00Data: ${dt}\n`;
+          txt += `Tavolo: ${lastReceiptData.tableId} (${lastReceiptData.method})\n`;
+          txt += "--------------------------------\n";
+          lastReceiptData.items.forEach((it) => {
+            txt += `${it.label}  ${it.price.toFixed(2)} EUR\n`;
+          });
+          txt += "--------------------------------\n";
+          txt += `TOTALE SPESO: ${lastReceiptData.total.toFixed(2)} EUR\n\n\n\x1D\x56\x41\x00`;
+          await btCharacteristic.writeValue(enc.encode(txt));
+          showToast("Inviato alla stampante Bluetooth!");
+          finishReceiptFlow();
+          return;
+        } catch (e) {
+          console.warn("Errore invio BT, passo a stampa termica:", e);
+        }
+      }
+
+      // 2. Fallback to real thermal print iframe
+      const content = document.getElementById("receiptPreviewContent").innerHTML;
+      triggerThermalPrint(`<div style="font-family:monospace; width:76mm; padding:4mm;">${content}</div>`);
+      finishReceiptFlow();
+    };
+
+    function triggerThermalPrint(innerHtml) {
+      const frame = document.getElementById("printFrame");
+      const doc = frame.contentWindow.document;
+      doc.open();
+      doc.write(`
+        <html>
+          <head>
+            <style>
+              @page { size: 80mm auto; margin: 0; }
+              body { margin: 0; padding: 6px; font-family: monospace; }
+              .receipt-line { display: flex; justify-content: space-between; margin: 3px 0; font-size: 13px; }
+              .receipt-divider { border-top: 1px dashed #000; margin: 8px 0; }
+            </style>
+          </head>
+          <body>${innerHtml}</body>
+        </html>
+      `);
+      doc.close();
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    }
+
+    // FULLSCREEN MENU & COVER MANAGER
+    window.openMenuManager = () => {
+      document.getElementById("coverChargeInput").value = appState.coverCharge;
+      document.getElementById("newMenuCat").innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("");
+      document.getElementById("managerSearchInput").value = "";
+      renderMenuManagerGrid();
+      document.getElementById("menuManagerModal").classList.add("open");
+    };
+
+    window.saveCoverCharge = () => {
+      const val = parseFloat(document.getElementById("coverChargeInput").value);
+      if (isNaN(val) || val < 0) return showToast("Inserisci un importo valido");
+      appState.coverCharge = val;
+      saveState();
+      showToast(`Coperto aggiornato a ${formatEur(val)}`);
+    };
+
+    window.addMenuItem = () => {
+      const cat = document.getElementById("newMenuCat").value;
+      const name = document.getElementById("newMenuName").value.trim();
+      const price = parseFloat(document.getElementById("newMenuPrice").value);
+      const dept = document.getElementById("newMenuDept").value;
+      if (!name || isNaN(price)) return showToast("Inserisci nome e prezzo validi!");
+
+      appState.menu.push({
+        id: "m_" + Date.now(),
+        cat,
+        name,
+        price,
+        dept
+      });
+      document.getElementById("newMenuName").value = "";
+      document.getElementById("newMenuPrice").value = "";
+      saveState();
+      renderMenuManagerGrid();
+      showToast(`${name} aggiunto al menù!`);
+    };
+
+    window.renderMenuManagerGrid = () => {
+      const q = document.getElementById("managerSearchInput").value.toLowerCase().trim();
+      const grid = document.getElementById("menuManagerGrid");
+
+      grid.innerHTML = CATEGORIES.map((cat) => {
+        const items = appState.menu.filter((m) => m.cat === cat && (!q || m.name.toLowerCase().includes(q)));
+        return `
+          <div class="cat-card">
+            <div class="cat-card-header">
+              <span>${cat}</span>
+              <span style="font-size:0.85rem; opacity:0.9;">${items.length} voci</span>
+            </div>
+            <div>
+              ${
+                items.length === 0
+                  ? `<div style="padding:14px; color:var(--text-muted); font-size:0.9rem;">Nessun piatto in questa categoria.</div>`
+                  : items
+                      .map(
+                        (it) => `
+                  <div class="cat-card-item">
+                    <div style="flex:1;">
+                      <div style="font-weight:800; font-size:0.98rem;">${it.name}</div>
+                      <div style="font-size:0.78rem; color:var(--text-muted);">Reparto: ${it.dept || "Cucina"}</div>
+                    </div>
+                    <input type="number" step="0.50" value="${it.price}" style="width:88px; font-weight:800;" onchange="updateMenuItemPrice('${it.id}', this.value)" />
+                    <button class="btn btn-danger btn-sm" onclick="deleteMenuItem('${it.id}')">🗑️</button>
+                  </div>
+                `
+                      )
+                      .join("")
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.updateMenuItemPrice = (id, val) => {
+      const item = appState.menu.find((m) => m.id === id);
+      const p = parseFloat(val);
+      if (item && !isNaN(p) && p >= 0) {
+        item.price = p;
+        saveState();
+        showToast(`Prezzo aggiornato: ${item.name} -> ${formatEur(p)}`);
+      }
+    };
+
+    window.deleteMenuItem = (id) => {
+      appState.menu = appState.menu.filter((m) => m.id !== id);
+      saveState();
+      renderMenuManagerGrid();
+      showToast("Piatto rimosso dal menù");
+    };
+
+    // WAITERS MANAGER
+    window.openWaitersModal = () => {
+      renderWaitersList();
+      document.getElementById("waitersModal").classList.add("open");
+    };
+
+    window.addWaiter = () => {
+      const inp = document.getElementById("newWaiterNameInput");
+      const name = inp.value.trim();
+      if (!name) return;
+      appState.waiters.push({ id: "w_" + Date.now(), name, active: true });
+      inp.value = "";
+      saveState();
+      renderWaitersList();
+      populateEditSelects();
+    };
+
+    function renderWaitersList() {
+      const container = document.getElementById("waitersListContainer");
+      container.innerHTML = appState.waiters
+        .map(
+          (w) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border:1.5px solid var(--primary-border); border-radius:12px; background:${w.active ? "#f0f9ff" : "#f8fafc"};">
+            <strong style="font-size:1rem;">🧑‍🍳 ${w.name}</strong>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-sm ${w.active ? "btn-success" : "btn-outline"}" onclick="toggleWaiterActive('${w.id}')">
+                ${w.active ? "In Turno" : "Non in Turno"}
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="deleteWaiter('${w.id}')">✕</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.toggleWaiterActive = (id) => {
+      const w = appState.waiters.find((x) => x.id === id);
+      if (w) {
+        w.active = !w.active;
+        saveState();
+        renderWaitersList();
+        populateEditSelects();
+      }
+    };
+
+    window.deleteWaiter = (id) => {
+      appState.waiters = appState.waiters.filter((x) => x.id !== id);
+      saveState();
+      renderWaitersList();
+      populateEditSelects();
+    };
+
+    // DASHBOARD & REPORTING
+    window.openDashboardModal = () => {
+      const sales = appState.sales || [];
+      const totalRev = sales.reduce((s, x) => s + x.total, 0);
+      const cashRev = sales.filter((x) => x.method === "Contanti").reduce((s, x) => s + x.total, 0);
+      const cardRev = totalRev - cashRev;
+      const totalCovers = sales.reduce((s, x) => s + (x.covers || 0), 0);
+
+      document.getElementById("dashboardStatsGrid").innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Incasso Totale</div>
+          <div class="stat-val">${formatEur(totalRev)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Contanti</div>
+          <div class="stat-val">${formatEur(cashRev)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Carta / Satispay</div>
+          <div class="stat-val">${formatEur(cardRev)}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Scontrini / Coperti</div>
+          <div class="stat-val">${sales.length} / ${totalCovers}</div>
+        </div>
+      `;
+
+      // Top dishes
+      const counts = {};
+      sales.forEach((s) => {
+        (s.items || []).forEach((it) => {
+          const clean = it.label.replace(/^\d+x\s*/, "");
+          const qtyMatch = it.label.match(/^(\d+)x/);
+          const q = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+          counts[clean] = (counts[clean] || 0) + q;
+        });
+      });
+
+      const sortedDishes = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8);
+
+      document.getElementById("topDishesList").innerHTML = sortedDishes.length
+        ? sortedDishes.map(([name, q]) => `<div style="display:flex; justify-content:space-between; padding:4px 0;"><span>${name}</span><strong>${q} pz</strong></div>`).join("")
+        : "Nessun dato registrato.";
+
+      document.getElementById("recentSalesList").innerHTML = sales.length
+        ? [...sales]
+            .reverse()
+            .slice(0, 20)
+            .map(
+              (s) => `
+              <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #e2e8f0; font-size:0.88rem;">
+                <span>${new Date(s.timestamp).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })} — Tav. ${s.tableId} (${s.method})</span>
+                <strong>${formatEur(s.total)}</strong>
+              </div>
+            `
+            )
+            .join("")
+        : "Nessuna transazione.";
+
+      document.getElementById("dashboardModal").classList.add("open");
+    };
+
+    window.exportCSV = () => {
+      const rows = [["ID", "DataOra", "Tavolo", "Cameriere", "Metodo", "Totale"]];
+      appState.sales.forEach((s) => {
+        rows.push([s.id, new Date(s.timestamp).toISOString(), s.tableId, s.waiter, s.method, s.total.toFixed(2)]);
+      });
+      const csv = rows.map((r) => r.join(";")).join("\n");
+      downloadFile(csv, "incassi_proloco_mappano.csv", "text/csv");
+    };
+
+    window.exportJSON = () => {
+      downloadFile(JSON.stringify(appState, null, 2), "backup_proloco_mappano.json", "application/json");
+    };
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.resetDayPrompt = () => {
+      if (confirm("Sei sicuro di voler azzerare tutti gli incassi della giornata? Piantina, menù e camerieri resteranno salvati.")) {
+        appState.sales = [];
+        saveState();
+        openDashboardModal();
+        showToast("Incassi giornata azzerati!");
+      }
+    };
+
+    window.closeModal = (id) => {
+      document.getElementById(id).classList.remove("open");
+    };
+
+    // Refresh table timers every 30s
+    setInterval(() => {
+      if (!isEditMode) renderFloor();
+    }, 30000);
+
+    // Initial render
+    populateEditSelects();
+    renderFloor();
+  </script>
+</body>
+</html>
